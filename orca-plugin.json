@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 2,
+  "id": "remote-fleet",
+  "name": "远程机器",
+  "version": "0.4.0",
+  "description": "SSH, Docker and Kubernetes for developers and agents. GPU 看板、任务日志与 MCP 授权。",
+  "engines": { "orca": ">=1.4.309" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "mcpServers": [{ "name": "remote-fleet", "command": "oremote", "args": ["mcp"] }],
+    "panels": [
+      {
+        "id": "fleet",
+        "title": "远程机器",
+        "icon": "cloud",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "terminal:send" }]
+}

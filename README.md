@@ -24,7 +24,7 @@
 
 训练代码在远端，Agent 在本地。你可以在侧栏选好机器，设为项目默认环境，再授权 Agent 检查代码版本、启动测试。换一个会话，仍能用任务 ID 查看日志。
 
-侧栏、命令行 `oremote` 和 MCP 共用本机的环境清单。连接沿用系统 OpenSSH，远端无需安装 GPU Roost 服务。
+侧栏、命令行 `gpu-roost` 和 MCP 共用本机的环境清单。连接沿用系统 OpenSSH，远端无需安装 GPU Roost 服务。
 
 ## 安装
 
@@ -55,34 +55,34 @@ GPU 默认折叠。列表可见时，已展开的读数约每 30 秒更新一次
 
 ## 接入 Agent
 
-1. 在 **GPU Roost → 设置 → Agent 接入** 安装 `oremote` 入口，运行 **测试本机 MCP**。Codex 和 Claude Code 的[技能](skills/gpu-roost/SKILL.md)按需安装。
-2. 在 **Orca → 设置 → MCP servers → From plugins** 为需要的客户端启用 `remote-fleet`。这是插件沿用的服务名。让客户端重新加载工具。
+1. 在 **GPU Roost → 设置 → Agent 接入** 安装 `gpu-roost` 入口，运行 **测试本机 MCP**。Codex 和 Claude Code 的[技能](skills/gpu-roost/SKILL.md)按需安装。
+2. 在 **Orca → 设置 → MCP servers → From plugins** 为需要的客户端启用 `gpu-roost`。让客户端重新加载工具。
 3. 打开 `gpu-east` 详情，把 **Agent 权限** 从「关闭」改为「只读」。用下面的提示验证当前会话能看到什么。
 
-> 用 remote-fleet 的 discover 列出我授权的环境。只检查 gpu-east，告诉我每张卡的显存占用、计算利用率和已有任务。先不要运行命令。
+> 用 gpu-roost 的 discover 列出我授权的环境。只检查 gpu-east，告诉我每张卡的显存占用、计算利用率和已有任务。先不要运行命令。
 
 确认环境正确后，仅在需要执行命令的目标上开启「允许执行」。所有接入同一服务的客户端共享这些授权。例如，远端项目已经准备好时，可以这样交代任务。
 
 > 在 gpu-east 核对工作目录和 Git 提交，先报告与本地的差异。确认一致后，在我指定的 1 号卡上后台运行 python -m pytest -q。返回任务 ID，完成后给出退出状态和失败日志。
 
-只读访问也能读取任务日志。执行权限允许以远端账户运行任意命令。上述限制适用于 MCP 和 `oremote agent`，拥有本机 Shell 权限的程序仍可直接使用 SSH。参见[按客户端限制目标和权限](GUIDE.md#控制-agent-的访问)。
+只读访问也能读取任务日志。执行权限允许以远端账户运行任意命令。上述限制适用于 MCP 和 `gpu-roost agent`，拥有本机 Shell 权限的程序仍可直接使用 SSH。参见[按客户端限制目标和权限](GUIDE.md#控制-agent-的访问)。
 
 ## 在终端跑一次实验
 
 下面使用同一台 `gpu-east`。先确认远端目录已有代码和依赖，且你有权使用指定设备。本地改动需要[显式同步](GUIDE.md#从本地同步文件)。
 
 ```sh
-oremote check gpu-east
-oremote gpu gpu-east
-oremote exec gpu-east -- git rev-parse --short HEAD
-oremote run gpu-east --label smoke -- env CUDA_VISIBLE_DEVICES=1 python -m pytest -q
+gpu-roost check gpu-east
+gpu-roost gpu gpu-east
+gpu-roost exec gpu-east -- git rev-parse --short HEAD
+gpu-roost run gpu-east --label smoke -- env CUDA_VISIBLE_DEVICES=1 python -m pytest -q
 ```
 
 记下最后一条命令返回的任务 ID。即使换了终端，也可以查到任务状态和日志。将 `JOB_ID` 替换为实际值。
 
 ```sh
-oremote jobs gpu-east
-oremote logs gpu-east JOB_ID
+gpu-roost jobs gpu-east
+gpu-roost logs gpu-east JOB_ID
 ```
 
 多个本地会话共用机器时，可以先[申请 GPU](GUIDE.md#申请和释放-gpu)，记录用途与到期时间。申请只在共用本地数据库的会话间检查冲突。它不会锁定远程设备、排队或自动选卡。
@@ -91,7 +91,7 @@ oremote logs gpu-east JOB_ID
 
 | 想了解什么 | 从这里开始 |
 | --- | --- |
-| SSH 代理、Docker、K8s、迁移与卸载 | [连接指南](docs/connections.md) |
+| SSH 代理、Docker、K8s、排错与卸载 | [连接指南](docs/connections.md) |
 | 绑定工作区、MCP、GPU 申请、任务与同步 | [使用指南](GUIDE.md) |
 | 本地数据、远端权限、问题报告 | [安全说明](SECURITY.md) |
 | 代码结构、自动化测试、生成示例截图 | [开发指南](CONTRIBUTING.md) |

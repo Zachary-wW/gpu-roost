@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-const home = (process.env.HOME = mkdtempSync(join(tmpdir(), 'fleet-access-')))
-delete process.env.REMOTE_FLEET_CONFIG
+const home = (process.env.HOME = mkdtempSync(join(tmpdir(), 'roost-access-')))
+delete process.env.GPU_ROOST_CONFIG
 after(() => rmSync(home, { recursive: true, force: true }))
-const cli = fileURLToPath(new URL('../bin/oremote.mjs', import.meta.url))
+const cli = fileURLToPath(new URL('../bin/gpu-roost.mjs', import.meta.url))
 const run = (...args) =>
   execFileSync(process.execPath, [cli, ...args], { cwd: home, encoding: 'utf8', stdio: 'pipe' }).trim()
 test('agents start empty, cannot escalate or see owner data and never inherit grants on alias reuse', async () => {

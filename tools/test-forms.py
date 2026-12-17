@@ -21,7 +21,7 @@ with sync_playwright() as p:
       window.openForm=(kind,item)=>{
         window.saves=[]
         showForm({root,rows,aliases:[],request:async(m,p)=>{
-          if(m==='fleet.save')saves.push(p)
+          if(m==='roost.save')saves.push(p)
           return {pods,containers:['train','eval']}
         },saved:async()=>{},add:()=>{}},kind,item)
       }

@@ -25,11 +25,11 @@ async function localTerminal(orca, name) {
   const ws = workspaces.find((w) => w.id === ctx.workspaceId)
   if (!ws || (ws.hostId !== 'local' && ws.hostId !== null))
     throw Error('请切换到本地工作区，避免在远端嵌套 SSH')
-  const cli = fileURLToPath(new URL('../bin/oremote.mjs', import.meta.url))
+  const cli = fileURLToPath(new URL('../bin/gpu-roost.mjs', import.meta.url))
   const node =
     ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node'].find((p) => existsSync(p)) ||
     'node'
-  if (!existsSync(cli)) throw Error('未找到插件内的 oremote.mjs')
+  if (!existsSync(cli)) throw Error('未找到插件内的 gpu-roost.mjs')
   await orca.host.call('terminal.create', {
     workspaceId: ws.id,
     title: 'SSH · ' + name,
@@ -52,11 +52,11 @@ function projectSummary(ws) {
 
 export default function activate(orca) {
   registerSetup(orca)
-  orca.panels.handle('fleet.project', async () => {
+  orca.panels.handle('roost.project', async () => {
     const ws = await localProject(orca)
     return ws ? projectSummary(ws) : {}
   })
-  orca.panels.handle('fleet.bind', async ({ workspaceId, name, key }) => {
+  orca.panels.handle('roost.bind', async ({ workspaceId, name, key }) => {
     const ws = await localProject(orca)
     if (!ws || ws.id !== workspaceId) throw Error('请刷新并确认当前本地工作区')
     if (name !== null && (!key || identity(name, readRegistry()) !== key))
@@ -64,7 +64,7 @@ export default function activate(orca) {
     bind(name, ws.path)
     return projectSummary(ws)
   })
-  orca.panels.handle('fleet.docker', async ({ name }, { signal }) => {
+  orca.panels.handle('roost.docker', async ({ name }, { signal }) => {
     const { item } = lookup(name, readRegistry())
     if (item.kind !== 'host') throw Error('请选择 SSH 主机')
     const output = await capture(
@@ -87,19 +87,19 @@ export default function activate(orca) {
     }
     return { containers }
   })
-  orca.panels.handle('fleet.list', async () => {
+  orca.panels.handle('roost.list', async () => {
     const rows = readRegistry()
     return {
       rows: (await overview(rows)).map((t) => ({ ...t, key: identity(t.name, rows) })),
       aliases: aliases(),
     }
   })
-  orca.panels.handle('fleet.access', ({ name, access, key }) => {
+  orca.panels.handle('roost.access', ({ name, access, key }) => {
     if (!key) throw Error('请刷新目标')
     setAccess(name, access, key)
     return { message: '已更新 Agent 访问权限' }
   })
-  orca.panels.handle('fleet.gpus', async ({ name, key }, { signal }) => {
+  orca.panels.handle('roost.gpus', async ({ name, key }, { signal }) => {
     const rows = readRegistry()
     const { item, host } = lookup(name, rows)
     if (!key || key !== identity(name, rows)) throw Error('连接已更改，请刷新')
@@ -144,16 +144,16 @@ export default function activate(orca) {
       throw Error('请检查 nvidia-smi 是否可用')
     return { devices, claimsUnknown: !claims, stale: snapshot.freshness.state === 'stale' }
   })
-  orca.panels.handle('fleet.save', async ({ old, item }) => {
+  orca.panels.handle('roost.save', async ({ old, item }) => {
     if (!item) throw Error('缺少目标')
     change(old, item)
     return { message: '已保存 ' + item.name }
   })
-  orca.panels.handle('fleet.remove', async ({ name }) => {
+  orca.panels.handle('roost.remove', async ({ name }) => {
     change(name, null)
     return { message: '已移除 ' + name + '，远端和 SSH 配置未变更' }
   })
-  orca.panels.handle('fleet.action', async ({ name, op, id }, { signal }) => {
+  orca.panels.handle('roost.action', async ({ name, op, id }, { signal }) => {
     const rows = readRegistry()
     const { item, host } = lookup(name, rows)
     const key = identity(name, rows)

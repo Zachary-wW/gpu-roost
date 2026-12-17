@@ -27,7 +27,7 @@ assets/workflow-en-dark.png
 assets/workflow-en-light.png
 assets/workflow-light.png
 bin/link-cli.mjs
-bin/oremote.mjs
+bin/gpu-roost.mjs
 docs/connections.md
 orca-plugin.json
 skills/gpu-roost/SKILL.md
@@ -69,7 +69,7 @@ tests/claim-cli.test.mjs
 tests/claims.test.mjs
 tests/core.test.mjs
 tests/fixtures/resource-contract.json
-tests/gpu.test.mjs
+tests/identity.test.mjs
 tests/host-gpu.test.mjs
 tests/mcp.test.mjs
 tests/process-read.test.mjs
@@ -153,14 +153,14 @@ def package(check_only=False):
     if dist.is_symlink():
         raise ValueError("Refusing a symlinked dist directory")
     dist.mkdir(exist_ok=True)
-    out = dist / f"remote-fleet-{version}.zip"
+    out = dist / f"gpu-roost-{version}.zip"
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         archive = Path(tmp) / out.name
         with ZipFile(archive, "w") as bundle:
             for name, data in files.items():
-                entry = ZipInfo("remote-fleet/" + name)
+                entry = ZipInfo("gpu-roost/" + name)
                 entry.create_system = 3
-                entry.external_attr = (0o100755 if name == "bin/oremote.mjs" else 0o100644) << 16
+                entry.external_attr = (0o100755 if name == "bin/gpu-roost.mjs" else 0o100644) << 16
                 bundle.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
         with ZipFile(archive) as bundle:
             if bundle.testzip() or len(bundle.namelist()) != len(files):

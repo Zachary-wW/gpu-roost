@@ -6,4 +6,4 @@
 - GPU 读数默认折叠，展开后分别显示显存占用和计算利用率。设置页可切换语言和自动刷新。
 - 支持按目标授予 Agent 只读或执行权限。容器查询只返回容器内可见的设备。
 - 增加本机 MCP 检查、可选的 Codex 和 Claude Code 技能，以及有时限的本地 GPU 申请。
-- 保留原插件 ID、MCP 服务名 `remote-fleet`、命令 `oremote` 和现有清单路径。
+- 插件、MCP 服务和命令行统一使用 `gpu-roost`，本机配置保存在 `~/.config/gpu-roost/`。

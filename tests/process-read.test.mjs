@@ -9,11 +9,11 @@ const hex = (s) => Buffer.from(s).toString('hex')
 // Linux proc stat has state (field 3) then ppid and 19 more columns.
 const stat = `123 (worker name) S ${'1 '.repeat(18)}777`
 const output = [
-  `RFV1\t123\tstat\t${hex(stat)}`,
-  `RFV1\t123\tcmdline\t${hex('python\0train.py\0')}`,
-  `RFV1\t123\tuser\t1000\t${hex('dev')}`,
-  `RFV1\t123\tpidns\t${hex('pid:[100]')}`,
-  `RFV1\t123\tcgroup\t${hex('0::/docker/abc\n')}`,
+  `GRV1\t123\tstat\t${hex(stat)}`,
+  `GRV1\t123\tcmdline\t${hex('python\0train.py\0')}`,
+  `GRV1\t123\tuser\t1000\t${hex('dev')}`,
+  `GRV1\t123\tpidns\t${hex('pid:[100]')}`,
+  `GRV1\t123\tcgroup\t${hex('0::/docker/abc\n')}`,
 ].join('\n')
 
 test('process identity uses PID start time and namespace, so PID reuse is a different record', () => {
@@ -28,7 +28,7 @@ test('process identity uses PID start time and namespace, so PID reuse is a diff
 })
 
 test('unreadable command preserves identity while command is explicitly unknown', () => {
-  const parsed = containerProcesses(`RFV1\t41\tstat\t${hex(stat)}\nRFV1\t41\tcmdline_denied\t`)
+  const parsed = containerProcesses(`GRV1\t41\tstat\t${hex(stat)}\nGRV1\t41\tcmdline_denied\t`)
   assert.equal(parsed[0].command.state, 'denied')
 })
 
@@ -44,9 +44,9 @@ test('container records are scoped and may not be silently joined to a host PID'
 })
 
 test('launcher records require exact PID start identity; a label and a reused PIID do not match', () => {
-  const record = { scope: 'a'.repeat(64), jobId: 'j-11111111-111', name: 'host', issuer: 'remote-fleet', taskId: 'task-1', pid: 123, startTicks: '777', pidNamespace: 'pid:[100]' }
+  const record = { scope: 'a'.repeat(64), jobId: 'j-11111111-111', name: 'host', issuer: 'gpu-roost', taskId: 'task-1', pid: 123, startTicks: '777', pidNamespace: 'pid:[100]' }
   const encoded = hex(JSON.stringify(record))
-  const parsed = parseLaunchRecords(`RFV1\t/x/${'a'.repeat(64)}/j-11111111-111/job\t${encoded}`)
+  const parsed = parseLaunchRecords(`GRV1\t/x/${'a'.repeat(64)}/j-11111111-111/job\t${encoded}`)
   assert.equal(parsed[0].name, 'host')
   assert.notEqual(processKey(h, 123, 'cur', 'pid:[100]'), processKey(h, 123, record.startTicks, record.pidNamespace))
 })

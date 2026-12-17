@@ -71,7 +71,7 @@ export async function quickClaim(
   const dir = defaultClaimDatabase(env) + '.receipts'
   if (op === 'release') {
     if (args.length || !/^claim-[a-f0-9-]{36}$/.test(name))
-      throw Error('用法：oremote release CLAIM_ID')
+      throw Error('用法：gpu-roost release CLAIM_ID')
     const file = join(dir, name)
     let receipt
     try {

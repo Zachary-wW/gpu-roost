@@ -525,8 +525,8 @@
   },
   "coverage": {
     "state": "complete",
-    "requestedScopes": ["fleet"],
-    "completedScopes": ["fleet"],
+    "requestedScopes": ["roost"],
+    "completedScopes": ["roost"],
     "omissions": []
   },
   "freshness": {
@@ -537,9 +537,9 @@
   },
   "attempts": [
     {
-      "attemptId": "attempt:fleet-1",
-      "scope": "fleet",
-      "source": "fleet-read@1",
+      "attemptId": "attempt:roost-1",
+      "scope": "roost",
+      "source": "roost-read@1",
       "startedAt": "2026-12-17T00:59:00.000Z",
       "completedAt": "2026-12-17T01:05:00.000Z",
       "outcome": "complete"

@@ -24,9 +24,9 @@ const safeEqual = (a, b) => {
 
 /** The principal comes from a trusted process credential. An arbitrary label is never an owner. */
 export function principalFromEnvironment(env = process.env) {
-  if (env.REMOTE_FLEET_PRINCIPAL) {
-    const [issuer, subject, ...rest] = env.REMOTE_FLEET_PRINCIPAL.split(':')
-    if (rest.length || !issuer || !subject) throw Error('REMOTE_FLEET_PRINCIPAL 无效')
+  if (env.GPU_ROOST_PRINCIPAL) {
+    const [issuer, subject, ...rest] = env.GPU_ROOST_PRINCIPAL.split(':')
+    if (rest.length || !issuer || !subject) throw Error('GPU_ROOST_PRINCIPAL 无效')
     return { issuer, subject }
   }
   if (env.ORCA_AGENT_SESSION_ID) return { issuer: 'orca', subject: env.ORCA_AGENT_SESSION_ID }
@@ -35,7 +35,7 @@ export function principalFromEnvironment(env = process.env) {
 }
 
 export function defaultClaimDatabase(env = process.env) {
-  return env.REMOTE_FLEET_CLAIMS_DB || join(configDir, 'claims.sqlite3')
+  return env.GPU_ROOST_CLAIMS_DB || join(configDir, 'claims.sqlite3')
 }
 
 function open(file) {

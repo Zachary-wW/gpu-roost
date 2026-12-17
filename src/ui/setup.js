@@ -36,7 +36,7 @@ export async function showSetup(root, request) {
       broken: t('入口不可用', 'Broken launcher'),
     }
     const sections = [
-      ['cli', 'oremote CLI', '~/.local/bin/oremote'],
+      ['cli', 'gpu-roost CLI', '~/.local/bin/gpu-roost'],
       [
         'codex',
         t('Codex 技能（可选）', 'Codex skill (optional)'),
@@ -112,8 +112,8 @@ export async function showSetup(root, request) {
       element(
         'p',
         t(
-          '在 Orca 设置的 MCP servers → From plugins 中为 Agent 开启 remote-fleet。进入环境详情，先授予只读权限。',
-          'Enable remote-fleet for the agent under Settings → MCP servers → From plugins. Grant read access in the target details.',
+          '在 Orca 设置的 MCP servers → From plugins 中为 Agent 开启 gpu-roost。进入环境详情，先授予只读权限。',
+          'Enable gpu-roost for the agent under Settings → MCP servers → From plugins. Grant read access in the target details.',
         ),
       ),
       element(
@@ -125,8 +125,8 @@ export async function showSetup(root, request) {
       element(
         'code',
         t(
-          '请用 remote-fleet 的 discover 列出我能访问的环境。',
-          'Use remote-fleet discover to list my authorized environments.',
+          '请用 gpu-roost 的 discover 列出我能访问的环境。',
+          'Use gpu-roost discover to list my authorized environments.',
         ),
       ),
     )

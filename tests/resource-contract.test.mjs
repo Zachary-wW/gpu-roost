@@ -93,13 +93,13 @@ test('observed values, including empty collections, remain distinct from unknown
   ]
   unavailable.coverage = {
     state: 'unavailable',
-    requestedScopes: ['fleet'],
+    requestedScopes: ['roost'],
     completedScopes: [],
     omissions: [
       {
-        scope: 'fleet',
+        scope: 'roost',
         reason: 'transport_error',
-        attemptId: 'attempt:fleet-1',
+        attemptId: 'attempt:roost-1',
       },
     ],
   }
@@ -118,8 +118,8 @@ test('observed values, including empty collections, remain distinct from unknown
   const partial = fresh()
   partial.coverage = {
     state: 'partial',
-    requestedScopes: ['fleet', 'gpu_processes'],
-    completedScopes: ['fleet'],
+    requestedScopes: ['roost', 'gpu_processes'],
+    completedScopes: ['roost'],
     omissions: [
       {
         scope: 'gpu_processes',
@@ -407,7 +407,7 @@ test('closed boundary validation rejects unknown fields and invalid snapshot acc
   rejects(() => parseResourceSnapshot(extra), /unknown field/)
 
   const missingScope = fresh()
-  missingScope.coverage.requestedScopes = ['fleet', 'processes']
+  missingScope.coverage.requestedScopes = ['roost', 'processes']
   rejects(() => parseResourceSnapshot(missingScope), /every requested scope/)
 
   const badReason = fresh()

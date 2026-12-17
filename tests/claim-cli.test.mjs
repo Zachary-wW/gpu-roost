@@ -26,7 +26,7 @@ function sample(t) {
     name,
     grant: { access: i ? 'read' : 'execute' },
   }))
-  const env = { ORCA_AGENT_SESSION_ID: 'session-a', REMOTE_FLEET_CLAIMS_DB: join(root, 'claims.db') }
+  const env = { ORCA_AGENT_SESSION_ID: 'session-a', GPU_ROOST_CLAIMS_DB: join(root, 'claims.db') }
   const snapshot = {
     freshness: { state: 'current' },
     data: {
@@ -46,7 +46,7 @@ test('quick claim hides credentials and requires the same session for release', 
   assert.equal(result.claim.purpose.interruptible, false)
   assert.equal('capability' in result, false)
   const id = result.claim.claimId
-  const file = join(opts.env.REMOTE_FLEET_CLAIMS_DB + '.receipts', id)
+  const file = join(opts.env.GPU_ROOST_CLAIMS_DB + '.receipts', id)
   assert.equal(statSync(file).mode & 0o777, 0o600)
   assert.equal((await quickClaim('claim', 'red', args, opts)).status, 'conflict')
   const other = { ...opts, env: { ...opts.env, ORCA_AGENT_SESSION_ID: 'session-b' } }

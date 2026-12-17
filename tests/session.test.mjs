@@ -7,12 +7,12 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 const repo = fileURLToPath(new URL('../', import.meta.url))
 test('two CLI processes and MCP share a task, scoped grants and a GPU reservation', async (t) => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'fleet-session-')))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'roost-session-')))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const env = {
     ...process.env,
     HOME: root,
-    REMOTE_FLEET_CONFIG: join(root, 'targets.json'),
+    GPU_ROOST_CONFIG: join(root, 'targets.json'),
     PATH: root + ':' + process.env.PATH,
   }
   for (const path of ['src', 'bin', 'orca-plugin.json'])
@@ -48,7 +48,7 @@ esac`,
     { mode: 0o700 },
   )
   const run = (...args) =>
-    execFileSync(process.execPath, ['bin/oremote.mjs', ...args], {
+    execFileSync(process.execPath, ['bin/gpu-roost.mjs', ...args], {
       cwd: root,
       env,
       encoding: 'utf8',
@@ -71,7 +71,7 @@ esac`,
       { id: 1, method: 'tools/call', params: { name, arguments: args } },
     ]
     const input = requests.map((r) => JSON.stringify({ ...r, jsonrpc: '2.0' })).join('\n') + '\n'
-    const encoded = execFileSync(process.execPath, ['bin/oremote.mjs', 'mcp', ...flags], {
+    const encoded = execFileSync(process.execPath, ['bin/gpu-roost.mjs', 'mcp', ...flags], {
       input,
       cwd: root,
       env,
@@ -119,8 +119,8 @@ esac`,
   assert.equal(mcpGpu.snapshotId.startsWith('snapshot:'), true)
   assert.equal(mcpGpu.data.physicalGpus[0].memory.value.usedBytes, 1024 * 1024 * 1024)
   assert.throws(() => run('release'), /CLAIM_ID/)
-  for (const retired of ['pick', 'reserve', 'schedule'])
-    assert.throws(() => run(retired), (e) => e.stderr.includes('已移除'))
+  assert.throws(() => run('jobs', 'lab', '--unexpected'), /gpu-roost jobs/)
+  assert.throws(() => run('logs', 'lab', id, '--unexpected'), /gpu-roost logs/)
   run('access', 'lab', 'off')
   assert.deepEqual(JSON.parse(mcp('discover').content[0].text).targets, [])
   assert.equal(mcp('logs', { name: 'lab', id }).isError, true)

@@ -15,9 +15,9 @@ import { collectContainerProcesses } from './process-read.mjs'
 import { collectHostLaunchRecords } from './host-gpu.mjs'
 import * as transport from './transport.mjs'
 
-const KUBE_SOURCE = 'remote-fleet/kubernetes-placements@1'
-const KUBE_IDENTITY_SOURCE = 'remote-fleet/kubernetes-cluster-identity@1'
-const DOCKER_SOURCE = 'remote-fleet/docker-placements@1'
+const KUBE_SOURCE = 'gpu-roost/kubernetes-placements@1'
+const KUBE_IDENTITY_SOURCE = 'gpu-roost/kubernetes-cluster-identity@1'
+const DOCKER_SOURCE = 'gpu-roost/docker-placements@1'
 
 class CollectionError extends Error {
   constructor(reason, message) {

@@ -83,7 +83,7 @@ for path, executable, encoded in files:
     else:
         if not overwrite or not stat.S_ISREG(mode):
             sys.exit('拒绝覆盖 ' + path + '，仅可用 --overwrite 替换普通文件')
-    tmp = '.oremote-' + uuid.uuid4().hex
+    tmp = '.gpu-roost-' + uuid.uuid4().hex
     out = open(tmp, 'xb')
     try:
         with out:

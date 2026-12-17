@@ -17,7 +17,7 @@ const labels = {
 }
 const grants = { off: '关闭', read: '只读', execute: '允许执行' }
 const request = (method, payload = {}) => orca.plugin.request(method, payload, { timeoutMs: 90000 })
-const action = (name, op, id) => request('fleet.action', { name, op, ...(id ? { id } : {}) })
+const action = (name, op, id) => request('roost.action', { name, op, ...(id ? { id } : {}) })
 let rows = [],
   aliases = [],
   project = {},
@@ -94,7 +94,7 @@ function selectTab(kind) {
   scope = ''
   search = ''
   try {
-    sessionStorage.setItem('fleet-tab', kind)
+    sessionStorage.setItem('roost-tab', kind)
   } catch {}
   backToList()
   const b = document.getElementById('tab-' + kind)
@@ -107,7 +107,7 @@ async function refresh(initial = false) {
   notify('')
   if (!inventoryReady) main.replaceChildren(el('p', 'hint', '正在读取连接…'))
   try {
-    const data = await request('fleet.list')
+    const data = await request('roost.list')
     if (token !== version) return
     rows = data.rows
     aliases = data.aliases
@@ -121,13 +121,13 @@ async function refresh(initial = false) {
     if (!tab) {
       let last
       try {
-        last = sessionStorage.getItem('fleet-tab')
+        last = sessionStorage.getItem('roost-tab')
       } catch {}
       tab = Object.hasOwn(kinds, last) ? last : 'host'
     }
     if (page === 'list') drawList()
     project = {}
-    const pref = request('fleet.project')
+    const pref = request('roost.project')
       .then((result) => {
         if (token !== version) return
         project = result
@@ -164,7 +164,7 @@ async function loadChildren(name, token) {
   try {
     const items = kube
       ? (await action(name, 'pods')).pods
-      : (await request('fleet.docker', { name })).containers
+      : (await request('roost.docker', { name })).containers
     if (token !== version) return
     for (const r of children) {
       const match = items.find((x) =>
@@ -482,7 +482,7 @@ function loadGpu(r, previous) {
   readings.set(key, entry)
   const result = demo
     ? Promise.resolve(demoGpu(r))
-    : request('fleet.gpus', { name: r.name, key: r.key })
+    : request('roost.gpus', { name: r.name, key: r.key })
   result
     .then((data) => {
       if (readings.get(key) === entry) hardware.set(key, modelLabel(data.devices))
@@ -629,7 +629,7 @@ function guide(back) {
     ],
     [
       '让 Agent 使用',
-      '在环境详情中开启只读或执行权限。在 Orca 设置的 MCP servers 中启用 remote-fleet，并确认 oremote 在 PATH 中。可先让 Agent 列出已授权的环境。',
+      '在环境详情中开启只读或执行权限。在 Orca 设置的 MCP servers 中启用 gpu-roost，并确认 gpu-roost 在 PATH 中。可先让 Agent 列出已授权的环境。',
     ],
     [
       '默认环境',
@@ -749,7 +749,7 @@ function detail(r) {
       select.value = access
       if (next === access) return
       const apply = async () => {
-        await request('fleet.access', { name: r.name, key: r.key, access: next })
+        await request('roost.access', { name: r.name, key: r.key, access: next })
         await refresh()
         if (page === 'detail' && current === r.name && find(current)) detail(find(current))
       }
@@ -769,7 +769,7 @@ function detail(r) {
         'stack access',
         group('line', el('h3', '', 'Agent 权限'), select),
         pending,
-        el('small', '', '仅限制 MCP 和 oremote agent。具备本机 Shell 权限的程序仍可直接使用 SSH。'),
+        el('small', '', '仅限制 MCP 和 gpu-roost agent。具备本机 Shell 权限的程序仍可直接使用 SSH。'),
       ),
     )
     if (project.workspaceId) {
@@ -777,7 +777,7 @@ function detail(r) {
       const ws = project.workspaceId
       body.append(
         button(selected ? '取消当前工作区默认环境' : '设为当前工作区默认环境', async () => {
-          project = await request('fleet.bind', {
+          project = await request('roost.bind', {
             workspaceId: ws,
             name: selected ? null : r.name,
             key: r.key,
@@ -789,7 +789,7 @@ function detail(r) {
         }),
       )
     }
-    const cmd = el('code', '', 'oremote shell ' + r.name)
+    const cmd = el('code', '', 'gpu-roost shell ' + r.name)
     body.append(
       group(
         'line',
@@ -839,7 +839,7 @@ function detail(r) {
           '从本机移除 ' + r.name + '？远端资源不受影响。',
           '确认移除',
           async () => {
-            await request('fleet.remove', { name: r.name })
+            await request('roost.remove', { name: r.name })
             await refresh()
             backToList()
           },

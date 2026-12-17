@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, unlinkSync } from '
 import { createHash, randomUUID } from 'node:crypto'
 
 export const home = homedir()
-export const dir = join(home, '.config', 'remote-fleet')
-const file = process.env.REMOTE_FLEET_CONFIG || join(dir, 'targets.json')
+export const dir = join(home, '.config', 'gpu-roost')
+const file = process.env.GPU_ROOST_CONFIG || join(dir, 'targets.json')
 export const validName = (s) => typeof s === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/.test(s)
 export const validContainer = (s) =>
   typeof s === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/.test(s)
@@ -41,21 +41,27 @@ export function validate(t) {
   if (!validHost(t.target)) throw Error('请输入 SSH 别名或 user@host，端口请单独填写')
   const port = t.port == null ? '' : String(t.port)
   if (port && (!/^[1-9]\d{0,4}$/.test(port) || +port > 65535)) throw Error('端口应在 1 到 65535 之间')
-  // Never silently switch a legacy explicit proxy to a direct connection.
-  if (t.relay) throw Error('旧版专用代理需先迁移到 SSH 配置，再移除清单中的旧代理标记')
   if (t.detachProxy !== undefined && typeof t.detachProxy !== 'boolean') throw Error('代理模式格式错误')
   return {
     kind: 'host',
     name: t.name,
     target: t.target,
     port,
-    detachProxy: t.detachProxy ?? t.relay === false,
+    detachProxy: t.detachProxy ?? false,
     cwd,
   }
 }
 export function checkRegistry(list) {
   if (!Array.isArray(list) || list.length > 500) throw Error('机器清单格式错误或超过 500 个目标')
   const rows = list.map(validate)
+  // Unknown connection options must never silently change the SSH route.
+  for (const [i, row] of rows.entries()) {
+    if (
+      row.kind === 'host' &&
+      Object.keys(list[i]).some((key) => key !== 'grant' && !Object.hasOwn(row, key))
+    )
+      throw Error('主机配置包含不支持的字段，请检查 SSH 配置')
+  }
   if (new Set(rows.map((t) => t.name)).size !== rows.length) throw Error('名称已存在')
   for (const t of rows)
     if (

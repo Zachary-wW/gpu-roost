@@ -13,9 +13,9 @@ window.orca={plugin:{request:async (method,params)=>{
   if(method==='setup.probe')return {count:11}
   const {demoRows,demoGpu}=await import('./demo.js')
   const rows=demoRows()
-  if(method==='fleet.list')return {rows:window.empty?[]:rows.map(r=>({...r,key:'key-'+r.name})),aliases:['one','two']}
-  if(method==='fleet.project')return {workspaceId:'id',name:'work'}
-  if(method==='fleet.gpus'){
+  if(method==='roost.list')return {rows:window.empty?[]:rows.map(r=>({...r,key:'key-'+r.name})),aliases:['one','two']}
+  if(method==='roost.project')return {workspaceId:'id',name:'work'}
+  if(method==='roost.gpus'){
     if(window.failed)throw Error('offline')
     const data=demoGpu(rows.find(row=>row.name===params.name))
     if(data.devices[0].claimed) Object.assign(data.devices[0],{
@@ -23,8 +23,8 @@ window.orca={plugin:{request:async (method,params)=>{
     })
     return data
   }
-  if(method==='fleet.docker')return {containers:[{name:'kernel',image:'cuda:12.8',state:'running'}]}
-  if(method==='fleet.action')return {pods:[{pod:'train-0',container:'worker',phase:'Running'}],containers:['lab'],output:'dev'}
+  if(method==='roost.docker')return {containers:[{name:'kernel',image:'cuda:12.8',state:'running'}]}
+  if(method==='roost.action')return {pods:[{pod:'train-0',container:'worker',phase:'Running'}],containers:['lab'],output:'dev'}
   return {}
 }}}
 """

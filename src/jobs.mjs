@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { line, quote } from './shell.mjs'
 
 function prefix(key) {
-  if (key !== undefined && !/^[0-9a-f]{64}$/.test(key)) throw Error('无效任务范围')
-  return 'umask 077; base="$HOME/.local/state/remote-fleet/jobs' + (key ? '/' + key : '') + '"; '
+  if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) throw Error('无效任务范围')
+  return 'umask 077; base="$HOME/.local/state/gpu-roost/jobs/' + key + '"; '
 }
 export function launch(argv, key, label = '') {
   if (!argv.length || !argv[0]) throw Error('需要后台任务命令')
@@ -13,7 +13,7 @@ export function launch(argv, key, label = '') {
   const wrapper =
     'pid=$$; tick=; if [ -r /proc/$pid/stat ]; then tick=$(awk \'{s=$0; sub(/^.*\\) /,"",s); print $20}\' /proc/$pid/stat); fi; ' +
     'if [ -n "$tick" ] && [ -n "$PIDNS" ]; then ' +
-    'printf \'{"jobId":"%s","name":"%s","issuer":"remote-fleet","taskId":"%s","pid":%s,"startTicks":"%s","pidNamespace":"%s"}\\n\' ' +
+    'printf \'{"jobId":"%s","name":"%s","issuer":"gpu-roost","taskId":"%s","pid":%s,"startTicks":"%s","pidNamespace":"%s"}\\n\' ' +
     '"$JOB_ID" "$JOB_NAME" "$JOB_ID" "$pid" "$tick" "$PIDNS" > "$JOB_DIR/process.json.tmp" && ' +
     'mv "$JOB_DIR/process.json.tmp" "$JOB_DIR/process.json"; fi; ' +
     '"$@"; result=$?; printf "%s\\n" "$result" > "$JOB_DIR/result.tmp" && mv "$JOB_DIR/result.tmp" "$JOB_DIR/result"'
@@ -48,7 +48,6 @@ export function scopedJobs(key) {
       'printf "%s %s %s %s\\n" "$(date -r "$d/pid" "+%Y-%m-%d %H:%M:%S" 2>/dev/null || echo -)" "$(basename "$d")" "$status" "$(cat "$d/label" 2>/dev/null)"; done | sort -r | head -50',
   ]
 }
-export const jobs = scopedJobs()
 export function logs(id, key) {
   if (typeof id !== 'string' || !/^j-[0-9a-f]{8}-[0-9a-f]{3}$/.test(id)) throw Error('无效的任务 ID')
   return [

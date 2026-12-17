@@ -8,7 +8,7 @@ import { parseProcessProbe } from './host-gpu.mjs'
 import * as transport from './transport.mjs'
 import { parseLaunchRecords } from './host-gpu.mjs'
 
-const SOURCE = 'remote-fleet/runtime-process@1'
+const SOURCE = 'gpu-roost/runtime-process@1'
 
 // Walk only descendants of this exec shell. In a Docker or Kubernetes PID
 // namespace these are container-local PIDs. They are never translated into a
@@ -22,11 +22,11 @@ export const PROCESS_QUERY = [
   "  ppid=$(printf '%s' \"$stat\" | sed 's/^.*) //' | awk '{print $2}')",
   '  [ "$ppid" = \'$PPID\' ] || continue',
   "  hex=$(printf '%s' \"$stat\" | od -An -v -tx1 | tr -d ' \\\\n')",
-  "  printf 'RFV1\\\\t%s\\\\tstat\\\\t%s\\\\n' \"$pid\" \"$hex\"",
-  '  if v=$(cat "$d/cmdline" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'RFV1\\\\t%s\\\\tcmdline\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'RFV1\\\\t%s\\\\tcmdline_denied\\\\t\\\\n\' "$pid"; fi',
-  '  if v=$(cat "$d/status" 2>/dev/null); then uid=$(printf \'%s\\\\n\' "$v" | sed -n \'s/^Uid:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p\' | head -1); if [ -n "$uid" ]; then name=$(getent passwd "$uid" 2>/dev/null | cut -d: -f1); [ -n "$name" ] || name="$uid"; hex=$(printf \'%s\' "$name" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'RFV1\\\\t%s\\\\tuser\\\\t%s\\\\t%s\\\\n\' "$pid" "$uid" "$hex"; else printf \'RFV1\\\\t%s\\\\tuser_denied\\\\t\\\\n\' "$pid"; fi; else printf \'RFV1\\\\t%s\\\\tuser_denied\\\\t\\\\n\' "$pid"; fi',
-  '  if v=$(readlink "$d/ns/pid" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'RFV1\\\\t%s\\\\tpidns\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'RFV1\\\\t%s\\\\tpidns_denied\\\\t\\\\n\' "$pid"; fi',
-  '  if v=$(cat "$d/cgroup" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'RFV1\\\\t%s\\\\tcgroup\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'RFV1\\\\t%s\\\\tcgroup_denied\\\\t\\\\n\' "$pid"; fi',
+  "  printf 'GRV1\\\\t%s\\\\tstat\\\\t%s\\\\n' \"$pid\" \"$hex\"",
+  '  if v=$(cat "$d/cmdline" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'GRV1\\\\t%s\\\\tcmdline\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'GRV1\\\\t%s\\\\tcmdline_denied\\\\t\\\\n\' "$pid"; fi',
+  '  if v=$(cat "$d/status" 2>/dev/null); then uid=$(printf \'%s\\\\n\' "$v" | sed -n \'s/^Uid:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p\' | head -1); if [ -n "$uid" ]; then name=$(getent passwd "$uid" 2>/dev/null | cut -d: -f1); [ -n "$name" ] || name="$uid"; hex=$(printf \'%s\' "$name" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'GRV1\\\\t%s\\\\tuser\\\\t%s\\\\t%s\\\\n\' "$pid" "$uid" "$hex"; else printf \'GRV1\\\\t%s\\\\tuser_denied\\\\t\\\\n\' "$pid"; fi; else printf \'GRV1\\\\t%s\\\\tuser_denied\\\\t\\\\n\' "$pid"; fi',
+  '  if v=$(readlink "$d/ns/pid" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'GRV1\\\\t%s\\\\tpidns\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'GRV1\\\\t%s\\\\tpidns_denied\\\\t\\\\n\' "$pid"; fi',
+  '  if v=$(cat "$d/cgroup" 2>/dev/null); then hex=$(printf \'%s\' "$v" | od -An -v -tx1 | tr -d \' \\\\\\n\'); printf \'GRV1\\\\t%s\\\\tcgroup\\\\t%s\\\\n\' "$pid" "$hex"; else printf \'GRV1\\\\t%s\\\\tcgroup_denied\\\\t\\\\n\' "$pid"; fi',
   'done',
 ].join('\n')
 const iso = (time) => new Date(time).toISOString()
@@ -231,8 +231,8 @@ export async function collectContainerProcesses(rows, base, {
             ? {
                 state: 'known',
                 task: {
-                  key: taskKey(launch.issuer || 'remote-fleet', launch.taskId || launch.jobId),
-                  issuer: launch.issuer || 'remote-fleet',
+                  key: taskKey(launch.issuer || 'gpu-roost', launch.taskId || launch.jobId),
+                  issuer: launch.issuer || 'gpu-roost',
                   taskId: launch.taskId || launch.jobId,
                 },
                 evidence: ['launch_record', 'recorded_process_identity'],

@@ -14,7 +14,7 @@ export function mcpDispatcher(args) {
       const names = args.shift()?.split(',')
       if (!names?.every(validName)) throw Error('请指定允许的目标名称')
       only = new Set(names)
-    } else throw Error('用法：oremote mcp [--read-only] [--only 名称1,名称2]')
+    } else throw Error('用法：gpu-roost mcp [--read-only] [--only 名称1,名称2]')
   }
   return (op, input) => dispatch(op, input, { readOnly, only })
 }

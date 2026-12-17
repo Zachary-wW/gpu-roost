@@ -23,9 +23,8 @@ export async function route(h) {
       ?.slice(key.length + 1)
   const socket = value('controlpath')
   const shared = socket?.startsWith('/') && Buffer.byteLength(socket) <= 102 && !socket.includes('%')
-  // Keep the legacy direct-connection hash so upgrades can reuse an existing master.
   const hash = createHash('sha256')
-    .update(JSON.stringify([h.target, h.port, false, value('user'), value('hostname'), value('port')]))
+    .update(JSON.stringify([h.target, h.port, value('user'), value('hostname'), value('port')]))
     .digest('hex')
     .slice(0, 20)
   const path = shared ? socket : join(dir, 'mux-' + hash)

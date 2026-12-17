@@ -77,7 +77,7 @@ export function showForm(api, kind, item = null, parent = '') {
   }
   const save = (entry) => {
     if (entry.name !== item?.name && used.has(entry.name)) throw Error('名称已存在，请换一个名称')
-    return request('fleet.save', { old: item?.name || '', item: entry })
+    return request('roost.save', { old: item?.name || '', item: entry })
   }
   function submit(label, action) {
     const trigger = el('button', form, label, 'primary')
@@ -172,7 +172,7 @@ export function showForm(api, kind, item = null, parent = '') {
     const fetch = button('读取上下文', () => {
       if (!config.reportValidity()) return
       void run(fetch, '读取中…', async () => {
-        const result = await request('fleet.action', {
+        const result = await request('roost.action', {
           name: host.value,
           op: 'contexts',
           id: config.value.trim(),
@@ -205,7 +205,7 @@ export function showForm(api, kind, item = null, parent = '') {
         consent.checked = false
         consent.parentElement.hidden = true
         status.textContent = 'UID · ' + item.uid
-        const { pods } = await request('fleet.action', { name: item.parent, op: 'pods' })
+        const { pods } = await request('roost.action', { name: item.parent, op: 'pods' })
         const current = pods.find((r) => r.pod === item.pod && r.container === item.container)
         if (!current) throw Error('未找到同名 Pod 和容器，请重新添加。')
         if (current.uid === item.uid) {
@@ -224,7 +224,7 @@ export function showForm(api, kind, item = null, parent = '') {
     const fetch = button(pod ? '获取 Pod 列表' : '获取运行中的容器', () =>
       run(fetch, '读取中…', async () => {
         resetList()
-        const result = await request('fleet.action', {
+        const result = await request('roost.action', {
           name: host.value,
           op: pod ? 'pods' : 'containers',
         })

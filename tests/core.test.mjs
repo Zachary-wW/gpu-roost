@@ -5,12 +5,12 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 process.env.HOME = mkdtempSync(join(tmpdir(), 'remote-test-'))
-delete process.env.REMOTE_FLEET_CONFIG
+delete process.env.GPU_ROOST_CONFIG
 after(() => rmSync(process.env.HOME, { recursive: true, force: true }))
 const registry = await import('../src/registry.mjs')
 const { validate, change, readRegistry, aliases, home } = registry
 const { command, sessionArgs, disconnect } = await import('../src/transport.mjs')
-const { launch, logs, jobs } = await import('../src/jobs.mjs')
+const { launch, logs, scopedJobs } = await import('../src/jobs.mjs')
 const host = { name: 'gpu', target: 'dev@host' }
 const run = (argv) => execFileSync('/bin/sh', ['-c', command(host, argv)], { encoding: 'utf8' }).trim()
 
@@ -57,12 +57,16 @@ test('never terminate shared sockets and never reauthenticate silently', async (
   assert.ok(sessionArgs(r, false, 'true').includes('ProxyCommand=false'))
 })
 test('background job reports output, exit code and rejects traversal', async () => {
-  const id = run(launch(['sh', '-c', 'printf hello; exit 7']))
+  const key = 'a'.repeat(64)
+  const jobs = scopedJobs(key)
+  assert.throws(() => scopedJobs())
+  assert.throws(() => launch(['true']))
+  const id = run(launch(['sh', '-c', 'printf hello; exit 7'], key))
   assert.match(id, /^j-/)
   for (let i = 0; i < 30 && !run(jobs).includes('exit=7'); i++)
     await new Promise((done) => setTimeout(done, 50))
   assert.ok(run(jobs).includes(id + ' exit=7'))
-  assert.equal(run(logs(id)), 'hello')
+  assert.equal(run(logs(id, key)), 'hello')
   assert.throws(() => logs('../../x'))
 })
 
@@ -105,23 +109,23 @@ test('worker starts only new local terminals and rejects remote workspace', asyn
       },
     },
   })
-  await handlers['fleet.save']({ old: '', item: host })
-  const shell = () => handlers['fleet.action']({ name: host.name, op: 'shell' }, {})
+  await handlers['roost.save']({ old: '', item: host })
+  const shell = () => handlers['roost.action']({ name: host.name, op: 'shell' }, {})
   await assert.rejects(shell, /本地工作区/)
   assert.equal(opened.length, 0)
   hostId = 'local'
   await shell()
   assert.equal(opened.length, 1)
   assert.equal(opened[0].workspaceId, 'ws')
-  assert.match(opened[0].command, /oremote\.mjs' 'shell' 'gpu'/)
-  await handlers['fleet.save']({ old: '', item: cluster })
+  assert.match(opened[0].command, /gpu-roost\.mjs' 'shell' 'gpu'/)
+  await handlers['roost.save']({ old: '', item: cluster })
   await assert.rejects(
-    () => handlers['fleet.action']({ name: cluster.name, op: 'shell' }, {}),
+    () => handlers['roost.action']({ name: cluster.name, op: 'shell' }, {}),
     /请选择 Pod/,
   )
   assert.equal(opened.length, 1)
-  await handlers['fleet.remove']({ name: cluster.name })
-  await handlers['fleet.remove']({ name: 'gpu' })
+  await handlers['roost.remove']({ name: cluster.name })
+  await handlers['roost.remove']({ name: 'gpu' })
 })
 
 const kube = await import('../src/kube.mjs')
@@ -214,21 +218,21 @@ test('kubectl invocation passes context, working directory, exact args and actua
   )
 })
 
-test('old explicit proxy entries never silently fall back to direct SSH', () => {
-  assert.throws(() => validate({ ...host, relay: true }), /迁移/)
-  assert.equal(validate({ ...host, relay: false }).detachProxy, true)
+test('unknown persisted host options fail closed and proxy detachment is explicit', () => {
+  assert.throws(() => registry.checkRegistry([{ ...host, customProxy: true }]), /不支持/)
+  assert.equal(validate({ ...host, detachProxy: true }).detachProxy, true)
   assert.equal(validate(host).detachProxy, false)
 })
 
 test('CLI summary has fixed numeric fields and never prints original data on failure', async () => {
   const { fileURLToPath } = await import('node:url')
-  const cli = fileURLToPath(new URL('../bin/oremote.mjs', import.meta.url))
+  const cli = fileURLToPath(new URL('../bin/gpu-roost.mjs', import.meta.url))
   const config = join(home, 'private.json')
   const run = (...args) =>
     execFileSync(process.execPath, [cli, 'list', ...args], {
       encoding: 'utf8',
       stdio: 'pipe',
-      env: { ...process.env, REMOTE_FLEET_CONFIG: config },
+      env: { ...process.env, GPU_ROOST_CONFIG: config },
     })
   const empty = {
     hosts: 0,

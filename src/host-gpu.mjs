@@ -13,8 +13,8 @@ import { join } from 'node:path'
 import { identity as registryIdentity } from './registry.mjs'
 import * as transport from './transport.mjs'
 
-const SOURCE = 'remote-fleet/host-gpu@2'
-const IDENTITY_SOURCE = 'remote-fleet/linux-host-identity@1'
+const SOURCE = 'gpu-roost/host-gpu@2'
+const IDENTITY_SOURCE = 'gpu-roost/linux-host-identity@1'
 const DEVICE_QUERY = [
   'nvidia-smi',
   // nvidia-smi reports device utilization but not its sample duration. Keep
@@ -40,7 +40,7 @@ const PROCESS_QUERY = [
   '--query-compute-apps=gpu_uuid,pid,used_memory',
   '--format=csv,noheader,nounits',
 ]
-const PROCESS_SOURCE = 'remote-fleet/host-process@1'
+const PROCESS_SOURCE = 'gpu-roost/host-process@1'
 const MIB = 1024 * 1024
 
 // Some SSH gateways reject literal newlines before the remote shell runs.
@@ -51,31 +51,31 @@ set -f;
 for pid in $pids; do
   case "$pid" in ''|0|*[!0-9]*) continue ;; esac;
   d=/proc/$pid;
-  [ -r "$d/stat" ] || { printf 'RFV1\\t%s\\tstat_denied\\t\\n' "$pid"; continue; };
-  value=$(cat "$d/stat" 2>/dev/null) || { printf 'RFV1\\t%s\\tstat_denied\\t\\n' "$pid"; continue; };
+  [ -r "$d/stat" ] || { printf 'GRV1\\t%s\\tstat_denied\\t\\n' "$pid"; continue; };
+  value=$(cat "$d/stat" 2>/dev/null) || { printf 'GRV1\\t%s\\tstat_denied\\t\\n' "$pid"; continue; };
   hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \\n');
-  printf 'RFV1\\t%s\\tstat\\t%s\\n' "$pid" "$hex";
+  printf 'GRV1\\t%s\\tstat\\t%s\\n' "$pid" "$hex";
   if [ -r "$d/cmdline" ] && raw=$(od -An -v -tx1 "$d/cmdline" 2>/dev/null); then
     hex=$(printf '%s' "$raw" | tr -d ' \\n');
-    printf 'RFV1\\t%s\\tcmdline\\t%s\\n' "$pid" "$hex";
-  else printf 'RFV1\\t%s\\tcmdline_denied\\t\\n' "$pid"; fi;
+    printf 'GRV1\\t%s\\tcmdline\\t%s\\n' "$pid" "$hex";
+  else printf 'GRV1\\t%s\\tcmdline_denied\\t\\n' "$pid"; fi;
   if value=$(cat "$d/status" 2>/dev/null); then
     uid=$(printf '%s\\n' "$value" | sed -n 's/^Uid:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p' | head -1);
     if [ -n "$uid" ]; then
       name=$(getent passwd "$uid" 2>/dev/null | cut -d: -f1);
       [ -n "$name" ] || name="$uid";
       hex=$(printf '%s' "$name" | od -An -v -tx1 | tr -d ' \\n');
-      printf 'RFV1\\t%s\\tuser\\t%s\\t%s\\n' "$pid" "$uid" "$hex";
-    else printf 'RFV1\\t%s\\tuser_denied\\t\\n' "$pid"; fi;
-  else printf 'RFV1\\t%s\\tuser_denied\\t\\n' "$pid"; fi;
+      printf 'GRV1\\t%s\\tuser\\t%s\\t%s\\n' "$pid" "$uid" "$hex";
+    else printf 'GRV1\\t%s\\tuser_denied\\t\\n' "$pid"; fi;
+  else printf 'GRV1\\t%s\\tuser_denied\\t\\n' "$pid"; fi;
   if value=$(readlink "$d/ns/pid" 2>/dev/null); then
     hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \\n');
-    printf 'RFV1\\t%s\\tpidns\\t%s\\n' "$pid" "$hex";
-  else printf 'RFV1\\t%s\\tpidns_denied\\t\\n' "$pid"; fi;
+    printf 'GRV1\\t%s\\tpidns\\t%s\\n' "$pid" "$hex";
+  else printf 'GRV1\\t%s\\tpidns_denied\\t\\n' "$pid"; fi;
   if value=$(cat "$d/cgroup" 2>/dev/null); then
     hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \\n');
-    printf 'RFV1\\t%s\\tcgroup\\t%s\\n' "$pid" "$hex";
-  else printf 'RFV1\\t%s\\tcgroup_denied\\t\\n' "$pid"; fi;
+    printf 'GRV1\\t%s\\tcgroup\\t%s\\n' "$pid" "$hex";
+  else printf 'GRV1\\t%s\\tcgroup_denied\\t\\n' "$pid"; fi;
 done
 `.trim().replace(/\n\s*/g, ' ')
 
@@ -97,18 +97,18 @@ read_file() {
   label=$1;
   path=$2;
   if [ ! -e "$path" ]; then
-    printf 'RFV1\\t%s\\tnot_found\\t\\n' "$label";
+    printf 'GRV1\\t%s\\tnot_found\\t\\n' "$label";
     return;
   fi;
   if [ ! -r "$path" ]; then
-    printf 'RFV1\\t%s\\tpermission_denied\\t\\n' "$label";
+    printf 'GRV1\\t%s\\tpermission_denied\\t\\n' "$label";
     return;
   fi;
   if value=$(cat "$path" 2>/dev/null); then
     hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \\n');
-    printf 'RFV1\\t%s\\tok\\t%s\\n' "$label" "$hex";
+    printf 'GRV1\\t%s\\tok\\t%s\\n' "$label" "$hex";
   else
-    printf 'RFV1\\t%s\\tsource_unavailable\\t\\n' "$label";
+    printf 'GRV1\\t%s\\tsource_unavailable\\t\\n' "$label";
   fi;
 };
 read_command() {
@@ -116,9 +116,9 @@ read_command() {
   shift;
   if value=$("$@" 2>/dev/null); then
     hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \\n');
-    printf 'RFV1\\t%s\\tok\\t%s\\n' "$label" "$hex";
+    printf 'GRV1\\t%s\\tok\\t%s\\n' "$label" "$hex";
   else
-    printf 'RFV1\\t%s\\tsource_unavailable\\t\\n' "$label";
+    printf 'GRV1\\t%s\\tsource_unavailable\\t\\n' "$label";
   fi;
 };
 read_file machine_id /etc/machine-id;
@@ -148,7 +148,7 @@ function decodeHex(value) {
 export function parseIdentityProbe(text) {
   const fields = new Map()
   for (const line of String(text).trim().split(/\r?\n/)) {
-    if (!line.startsWith('RFV1\t')) continue
+    if (!line.startsWith('GRV1\t')) continue
     const [, label, status, encoded = ''] = line.split('\t')
     fields.set(label, { status, value: decodeHex(encoded) })
   }
@@ -340,7 +340,7 @@ export function parseProcessProbe(text) {
     return processes.get(pid)
   }
   for (const line of String(text).split(/\r?\n/)) {
-    if (!line.startsWith('RFV1\t')) continue
+    if (!line.startsWith('GRV1\t')) continue
     const [, pid, field, a = '', b = ''] = line.split('\t')
     if (!/^[1-9][0-9]*$/.test(pid || '')) continue
     const process = row(pid)
@@ -386,17 +386,17 @@ export function parseProcessProbe(text) {
 
 function launchRecordQuery() {
   return (
-    'for f in "$HOME/.local/state/remote-fleet/jobs"/*/j-*/process.json; do ' +
+    'for f in "$HOME/.local/state/gpu-roost/jobs"/*/j-*/process.json; do ' +
     '[ -f "$f" ] || continue; value=$(cat "$f" 2>/dev/null) || continue; ' +
     'hex=$(printf "%s" "$value" | od -An -v -tx1 | tr -d " \\n"); ' +
-    'printf "RFV1\\t%s\\t%s\\n" "${f%/process.json}" "$hex"; done'
+    'printf "GRV1\\t%s\\t%s\\n" "${f%/process.json}" "$hex"; done'
   )
 }
 
 export function parseLaunchRecords(text) {
   const records = []
   for (const line of String(text).split(/\r?\n/)) {
-    if (!line.startsWith('RFV1\t')) continue
+    if (!line.startsWith('GRV1\t')) continue
     const [, directory, encoded] = line.split('\t')
     const parts = (directory || '').split('/')
     const jobId = parts.find((part) => /^j-[0-9a-f]{8}-[0-9a-f]{3}$/.test(part))
@@ -1053,8 +1053,8 @@ export async function collectHostGpuSnapshot(
           ? {
               state: 'known',
               task: {
-                key: taskKey(launch.issuer || 'remote-fleet', launch.taskId || launch.jobId),
-                issuer: launch.issuer || 'remote-fleet',
+                key: taskKey(launch.issuer || 'gpu-roost', launch.taskId || launch.jobId),
+                issuer: launch.issuer || 'gpu-roost',
                 taskId: launch.taskId || launch.jobId,
               },
               evidence: ['launch_record', 'recorded_process_identity'],

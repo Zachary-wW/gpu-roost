@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process'
 test('setup works in a disposable installation and never replaces existing files', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'gpu-roost-'))
   t.after(() => rmSync(home, { force: true, recursive: true }))
-  const root = join(home, 'Library/Application Support/orca/plugins/local.remote-fleet')
+  const root = join(home, 'Library/Application Support/orca/plugins/local.gpu-roost')
   const hash = 'a'.repeat(64)
   const folder = join(root, hash)
   mkdirSync(folder, { recursive: true })
@@ -55,7 +55,7 @@ test('setup works in a disposable installation and never replaces existing files
   writeFileSync(file, 'user edits')
   assert.equal(run('codex').files.codex, 'conflict')
   assert.equal(readFileSync(file, 'utf8'), 'user edits')
-  const cli = join(home, '.local/bin/oremote')
+  const cli = join(home, '.local/bin/gpu-roost')
   rmSync(cli)
   symlinkSync(file, cli)
   assert.equal(run('cli').files.cli, 'conflict')

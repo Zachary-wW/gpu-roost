@@ -13,11 +13,11 @@
 | 按钮、图标、GPU 读数与表单 | [controls.js](src/ui/controls.js)、[gpu-view.js](src/ui/gpu-view.js)、[forms.js](src/ui/forms.js) |
 | 面板请求、终端、Agent 接入 | [worker.mjs](src/worker.mjs)、[setup.mjs](src/setup.mjs) |
 | 环境清单、身份与工作区绑定 | [registry.mjs](src/registry.mjs)、[binding.mjs](src/binding.mjs) |
-| 命令行与授权检查 | [oremote.mjs](bin/oremote.mjs)、[mcp.mjs](src/mcp.mjs)、[agent.mjs](src/agent.mjs) |
+| 命令行与授权检查 | [gpu-roost.mjs](bin/gpu-roost.mjs)、[mcp.mjs](src/mcp.mjs)、[agent.mjs](src/agent.mjs) |
 | SSH、容器、Pod 与后台任务 | [transport.mjs](src/transport.mjs)、[kube.mjs](src/kube.mjs)、[jobs.mjs](src/jobs.mjs) |
 | GPU 采集、资源身份与申请 | [host-gpu.mjs](src/host-gpu.mjs)、[resource-contract.mjs](src/resource-contract.mjs)、[claim-service.mjs](src/claim-service.mjs)、[claims.mjs](src/claims.mjs) |
 
-面板用 `orca.plugin.request` 访问 Worker。MCP 和 `oremote agent` 通过同一个分发函数检查授权。普通 CLI 是所有者入口。新增 Agent 功能时要在分发层核对目标，不能依靠隐藏按钮限制操作。特别注意容器授权不能扩大到整台宿主机。
+面板用 `orca.plugin.request` 访问 Worker。MCP 和 `gpu-roost agent` 通过同一个分发函数检查授权。普通 CLI 是所有者入口。新增 Agent 功能时要在分发层核对目标，不能依靠隐藏按钮限制操作。特别注意容器授权不能扩大到整台宿主机。
 
 ## 在本机验证
 

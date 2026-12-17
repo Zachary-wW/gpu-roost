@@ -24,7 +24,7 @@
 
 Your code lives on a GPU server. Your agent runs locally. Pick a host or container in the sidebar, check its GPU memory, then let the agent verify the remote checkout and run tests. Come back in another session and use the job ID to read the logs.
 
-The Orca sidebar, the `oremote` CLI, and the MCP server share one local inventory. GPU Roost uses your existing OpenSSH configuration and requires no remote daemon.
+The Orca sidebar, the `gpu-roost` CLI, and the MCP server share one local inventory. GPU Roost uses your existing OpenSSH configuration and requires no remote daemon.
 
 ## Install
 
@@ -57,38 +57,38 @@ GPU details start collapsed. Expanded readings refresh about every 30 seconds wh
 
 ## Connect an agent
 
-1. Open **GPU Roost → Settings → Agent setup**. Install the `oremote` launcher and test local MCP. The [Codex and Claude Code skill](skills/gpu-roost/SKILL.md) is optional.
-2. In **Orca → Settings → MCP servers → From plugins**, enable `remote-fleet` for your client. This is the plugin’s MCP server name. Reload the client's tools.
+1. Open **GPU Roost → Settings → Agent setup**. Install the `gpu-roost` launcher and test local MCP. The [Codex and Claude Code skill](skills/gpu-roost/SKILL.md) is optional.
+2. In **Orca → Settings → MCP servers → From plugins**, enable `gpu-roost` for your client. This is the plugin’s MCP server name. Reload the client's tools.
 3. Open `gpu-east` and set **Agent access** to **Read only**. Check the connection from the agent session itself.
 
-> Use remote-fleet discover to list my authorized targets. For gpu-east only, report GPU memory, compute load, and existing jobs. Do not start anything.
+> Use gpu-roost discover to list my authorized targets. For gpu-east only, report GPU memory, compute load, and existing jobs. Do not start anything.
 
-New targets are hidden by default. A host grant does not carry over to its containers. Read access includes job logs. Execution access allows arbitrary commands as the remote user. Clients using the same unrestricted MCP service share its grants. To narrow a client to one read-only target, configure it to use `oremote mcp --read-only --only gpu-east` instead.
+New targets are hidden by default. A host grant does not carry over to its containers. Read access includes job logs. Execution access allows arbitrary commands as the remote user. Clients using the same unrestricted MCP service share its grants. To narrow a client to one read-only target, configure it to use `gpu-roost mcp --read-only --only gpu-east` instead.
 
-These grants govern MCP and `oremote agent`. Programs with local shell access can still use SSH or the owner CLI directly.
+These grants govern MCP and `gpu-roost agent`. Programs with local shell access can still use SSH or the owner CLI directly.
 
 ## Run an experiment
 
 Use a remote project that already has the required code and dependencies. Verify the working directory, revision, and device access before launching. Local edits are never uploaded automatically.
 
 ```sh
-oremote check gpu-east
-oremote exec gpu-east -- pwd
-oremote exec gpu-east -- git rev-parse --short HEAD
-oremote gpu gpu-east
+gpu-roost check gpu-east
+gpu-roost exec gpu-east -- pwd
+gpu-roost exec gpu-east -- git rev-parse --short HEAD
+gpu-roost gpu gpu-east
 ```
 
 If you have permission to use host GPU 1, start a background test.
 
 ```sh
-oremote run gpu-east --label smoke -- env CUDA_VISIBLE_DEVICES=1 python -m pytest -q
+gpu-roost run gpu-east --label smoke -- env CUDA_VISIBLE_DEVICES=1 python -m pytest -q
 ```
 
 Save the returned job ID. In any later session, replace `JOB_ID` with that ID to inspect the result. If the connection drops during launch, check the jobs list before retrying.
 
 ```sh
-oremote jobs gpu-east
-oremote logs gpu-east JOB_ID
+gpu-roost jobs gpu-east
+gpu-roost logs gpu-east JOB_ID
 ```
 
 ### Coordinate local sessions
@@ -96,10 +96,10 @@ oremote logs gpu-east JOB_ID
 To signal that you intend to use a GPU, make a time-limited claim **before** launching. Check the result first. Release the claim from the original session after the job finishes.
 
 ```sh
-oremote claim gpu-east --gpus 1 --duration 30m --purpose smoke-test
-oremote claims list
+gpu-roost claim gpu-east --gpus 1 --duration 30m --purpose smoke-test
+gpu-roost claims list
 # After the experiment, substitute the returned claim ID.
-oremote release CLAIM_ID
+gpu-roost release CLAIM_ID
 ```
 
 Claims detect conflicts among sessions sharing the same local database. They cannot lock hardware, stop other users, queue jobs, or select devices for you.
@@ -108,9 +108,9 @@ Claims detect conflicts among sessions sharing the same local database. They can
 
 | Symptom | What to check |
 | --- | --- |
-| Local MCP test passes but the agent has no tools | Check Orca’s PATH for `oremote`, confirm the server is enabled for that client, then reload its tools. |
+| Local MCP test passes but the agent has no tools | Check Orca’s PATH for `gpu-roost`, confirm the server is enabled for that client, then reload its tools. |
 | `discover` returns no targets | Check the exact target’s grants and any `--only` restrictions. |
-| Connected, but no GPU readings | Run `oremote exec gpu-east -- nvidia-smi`. For a container, use its alias to check from inside it. |
+| Connected, but no GPU readings | Run `gpu-roost exec gpu-east -- nvidia-smi`. For a container, use its alias to check from inside it. |
 | A job seems to have disappeared | Confirm the target name and configuration. Jobs are scoped to the target and stored under the remote account’s home directory. |
 
 ## Development

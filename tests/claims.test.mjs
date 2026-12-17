@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-const root = mkdtempSync(join(tmpdir(), 'fleet-claims-'))
+const root = mkdtempSync(join(tmpdir(), 'roost-claims-'))
 after(() => rmSync(root, { recursive: true, force: true }))
 const { createClaimAuthority, readClaimList } = await import('../src/claims.mjs')
 const { physicalGpuKey, hostKey, clusterKey, podKey } = await import('../src/resource-contract.mjs')

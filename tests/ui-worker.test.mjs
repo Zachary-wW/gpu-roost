@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 async function setup(t) {
-  const root = mkdtempSync(join(tmpdir(), 'fleet-ui-'))
+  const root = mkdtempSync(join(tmpdir(), 'roost-ui-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const src = join(root, 'src')
   cpSync(new URL('../src', import.meta.url), src, { recursive: true })
@@ -15,7 +15,7 @@ async function setup(t) {
     registry,
     readFileSync(registry, 'utf8')
       .replace('home = homedir()', 'home = ' + JSON.stringify(root))
-      .replace('process.env.REMOTE_FLEET_CONFIG || ', ''),
+      .replace('process.env.GPU_ROOST_CONFIG || ', ''),
   )
   assert.match(readFileSync(registry, 'utf8'), /const file = join\(dir, 'targets.json'\)/)
   const transport = join(src, 'transport.mjs')
@@ -61,8 +61,8 @@ export const capture = (h, cmd) => {
 
 test('project binding uses current local workspace and current target identity', async (t) => {
   const { workspace, handlers, key } = await setup(t)
-  const project = handlers['fleet.project']
-  const bind = handlers['fleet.bind']
+  const project = handlers['roost.project']
+  const bind = handlers['roost.bind']
   const input = { workspaceId: 'w', name: 'gpu', key, path: '/not-a-real-project' }
   assert.deepEqual(await project(), { workspaceId: 'w', preferred: null, name: 'repo' })
   await assert.rejects(bind({ ...input, key: 'stale' }))
@@ -79,7 +79,7 @@ test('project binding uses current local workspace and current target identity',
 
 test('Docker reports running and stopped containers for a saved host only', async (t) => {
   const { handlers } = await setup(t)
-  const docker = handlers['fleet.docker']
+  const docker = handlers['roost.docker']
   assert.deepEqual(await docker({ name: 'gpu' }, {}), {
     containers: [
       { name: 'c-running', image: 'cuda', state: 'running' },
@@ -93,8 +93,8 @@ test('Docker reports running and stopped containers for a saved host only', asyn
 test('a container grant exposes only container GPU measurements, including via MCP', async (t) => {
   const { handlers, labKey, dispatch } = await setup(t)
   const input = { name: 'lab', key: labKey }
-  handlers['fleet.access']({ ...input, access: 'read' })
-  const panel = await handlers['fleet.gpus'](input, {})
+  handlers['roost.access']({ ...input, access: 'read' })
+  const panel = await handlers['roost.gpus'](input, {})
   assert.equal(panel.devices[0].model, 'Test')
   assert.deepEqual(await dispatch('gpu', { name: 'lab' }), { name: 'lab', ...panel })
   assert.deepEqual((await dispatch('gpu')).data.hosts, [])

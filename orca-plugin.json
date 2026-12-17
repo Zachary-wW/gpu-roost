@@ -1,6 +1,6 @@
 {
   "manifestVersion": 2,
-  "id": "remote-fleet",
+  "id": "gpu-roost",
   "name": "GPU Roost",
   "icon": "assets/icon.png",
   "author": { "name": "Zachary-wW", "url": "https://github.com/Zachary-wW" },
@@ -18,10 +18,10 @@
   "pluginApi": 1,
   "main": "src/worker.mjs",
   "contributes": {
-    "mcpServers": [{ "name": "remote-fleet", "command": "oremote", "args": ["mcp"] }],
+    "mcpServers": [{ "name": "gpu-roost", "command": "gpu-roost", "args": ["mcp"] }],
     "panels": [
       {
-        "id": "fleet",
+        "id": "gpu-roost",
         "title": "GPU Roost",
         "icon": { "mode": "fill", "path": "M1 4H14.5C17.7 4 19.8 5.3 20.4 8.2L23.5 10.6L19.4 11.6C17.3 17.1 12.7 20.2 5 20.2L9 16H12.4L14 14.2H8.2Q5.8 14.2 4 10.2H11L12.6 8.4H6Q3.2 8.4 1 4Z M18 8A1.25 1.25 0 1 0 15.5 8A1.25 1.25 0 1 0 18 8Z" },
         "entry": "src/ui/panel.html"

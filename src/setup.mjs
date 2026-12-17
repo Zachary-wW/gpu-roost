@@ -18,7 +18,7 @@ const bundle = fileURLToPath(new URL('..', import.meta.url))
 const skill = join(bundle, 'skills/gpu-roost/SKILL.md')
 const home = homedir()
 const targets = new Map([
-  ['cli', join(home, '.local/bin/oremote')],
+  ['cli', join(home, '.local/bin/gpu-roost')],
   ['codex', join(home, '.agents/skills/gpu-roost/SKILL.md')],
   ['claude', join(home, '.claude/skills/gpu-roost/SKILL.md')],
 ])
@@ -40,7 +40,7 @@ function installedRoot() {
     if (
       /^[a-f0-9]{64}$/.test(current) &&
       current === basename(bundle) &&
-      /^[a-zA-Z0-9][a-zA-Z0-9_-]*\.remote-fleet$/.test(key)
+      /^[a-zA-Z0-9][a-zA-Z0-9_-]*\.gpu-roost$/.test(key)
     )
       return root
   } catch {}
@@ -70,7 +70,7 @@ function wrapper(root, node) {
     'root=' + quote(root),
     'version=$(cat "$root/current")',
     'case "$version" in *[!a-f0-9]*|"") exit 1 ;; esac',
-    'exec ' + quote(node) + ' "$root/$version/bin/oremote.mjs" "$@"',
+    'exec ' + quote(node) + ' "$root/$version/bin/gpu-roost.mjs" "$@"',
     '',
   ].join('\n')
 }
@@ -96,7 +96,7 @@ function status() {
   const resolved = (process.env.PATH || '')
     .split(':')
     .filter(isAbsolute)
-    .map((dir) => join(dir, 'oremote'))
+    .map((dir) => join(dir, 'gpu-roost'))
     .find(executable)
   const onPath =
     files.cli === 'installed' &&
@@ -124,7 +124,7 @@ function install(key) {
 }
 
 function probe() {
-  if (status().files.cli !== 'installed') throw Error('Check the oremote installation')
+  if (status().files.cli !== 'installed') throw Error('Check the gpu-roost installation')
   const messages = [
     {
       id: 1,

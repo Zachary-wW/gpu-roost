@@ -48,11 +48,11 @@ const clock = () => {
 
 function identityProbe({ machine = machineOne, product = productOne, hostname = 'gpu-host' } = {}) {
   return [
-    `RFV1\tmachine_id\tok\t${hex(machine + '\n')}`,
-    `RFV1\tproduct_uuid\tok\t${hex(product + '\n')}`,
-    `RFV1\thostname\tok\t${hex(hostname)}`,
-    `RFV1\tsysname\tok\t${hex('Linux')}`,
-    `RFV1\tmachine\tok\t${hex('x86_64')}`,
+    `GRV1\tmachine_id\tok\t${hex(machine + '\n')}`,
+    `GRV1\tproduct_uuid\tok\t${hex(product + '\n')}`,
+    `GRV1\thostname\tok\t${hex(hostname)}`,
+    `GRV1\tsysname\tok\t${hex('Linux')}`,
+    `GRV1\tmachine\tok\t${hex('x86_64')}`,
   ].join('\n')
 }
 

@@ -36,7 +36,7 @@ function exchange(messages, calls = []) {
     .map((s) => JSON.parse(s))
 }
 
-test('negotiate a version, require initialization, advertise only fleet tools', () => {
+test('negotiate a version, require initialization, advertise only roost tools', () => {
   const replies = exchange([
     call(1, 'exec', { name: 'host', argv: ['ls'] }),
     request(2, 'initialize', { ...init.params, protocolVersion: 'unknown' }),
@@ -53,7 +53,7 @@ test('negotiate a version, require initialization, advertise only fleet tools', 
   assert.ok(replies[0].error && replies[2].error)
   assert.equal(replies[1].result.protocolVersion, '2025-11-25')
   assert.deepEqual(Object.keys(replies[1].result.capabilities), ['tools'])
-  assert.equal(replies[1].result.serverInfo.name, 'remote-fleet')
+  assert.equal(replies[1].result.serverInfo.name, 'gpu-roost')
   const { tools } = replies[3].result
   assert.deepEqual(tools.map((t) => t.name).sort(), [
     'claims_acquire', 'claims_get', 'claims_list', 'claims_release', 'claims_renew',

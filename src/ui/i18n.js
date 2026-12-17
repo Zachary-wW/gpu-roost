@@ -97,8 +97,8 @@ const en = {
   '在列表中展开 GPU。圆条和旁边的百分比表示显存占用，右侧百分比表示计算利用率。编号旁的蓝点表示已有申请。容器只显示内部可见设备，读数可能包含其他进程的用量。':
     'Expand GPU. The bar shows memory use and the right column shows compute utilization. Blue dots indicate claims. Containers see only visible devices. Readings may include other processes.',
   '让 Agent 使用': 'Agent access',
-  '在环境详情中开启只读或执行权限。在 Orca 设置的 MCP servers 中启用 remote-fleet，并确认 oremote 在 PATH 中。可先让 Agent 列出已授权的环境。':
-    'Grant read or execute access in target details. Enable remote-fleet in Orca MCP servers and put oremote on PATH. Ask your agent to list authorized targets.',
+  '在环境详情中开启只读或执行权限。在 Orca 设置的 MCP servers 中启用 gpu-roost，并确认 gpu-roost 在 PATH 中。可先让 Agent 列出已授权的环境。':
+    'Grant read or execute access in target details. Enable gpu-roost in Orca MCP servers and put gpu-roost on PATH. Ask your agent to list authorized targets.',
   默认环境: 'Default target',
   '在本地工作区打开目标详情，设为默认。CLI 在该目录可用点号代替目标名。默认环境不会自动获得执行权限。':
     'Set the default in target details for a local workspace. Use a dot as the CLI target there. Binding a target grants no access.',
@@ -122,8 +122,8 @@ const en = {
   '允许读取 GPU、任务和日志，日志可能包含敏感信息。':
     'Allow GPU, job and log access. Logs may contain sensitive data.',
   '关闭后续访问，已运行的任务会继续。': 'Block future access. Running jobs will continue.',
-  '仅限制 MCP 和 oremote agent。具备本机 Shell 权限的程序仍可直接使用 SSH。':
-    'Applies only to MCP and oremote agent. Programs with local shell access can still use SSH.',
+  '仅限制 MCP 和 gpu-roost agent。具备本机 Shell 权限的程序仍可直接使用 SSH。':
+    'Applies only to MCP and gpu-roost agent. Programs with local shell access can still use SSH.',
   取消当前工作区默认环境: 'Clear workspace default',
   设为当前工作区默认环境: 'Set as workspace default',
   已取消绑定: 'Default cleared',

@@ -21,6 +21,7 @@ with sync_playwright() as p:
       window.openForm=(kind,item)=>{
         window.saves=[]
         showForm({root,rows,aliases:[],request:async(m,p)=>{
+          if(m==='roost.sshMethod')return {method:p.target==='proxy'?'ProxyCommand':'direct'}
           if(m==='roost.save')saves.push(p)
           return {pods,containers:['train','eval']}
         },saved:async()=>{},add:()=>{}},kind,item)
@@ -53,4 +54,15 @@ with sync_playwright() as p:
     page.get_by_role('checkbox').check()
     button('Save').click()
     assert page.evaluate('saves[0].item.uid')=='new'
+    page.evaluate("openForm('host')")
+    address=page.locator('[name=target]')
+    proxy=page.locator('input[type=checkbox]')
+    expect(proxy).to_be_hidden()
+    address.fill('proxy')
+    address.blur()
+    expect(proxy).to_be_visible()
+    proxy.check()
+    address.fill('direct')
+    address.blur()
+    expect(proxy).to_be_hidden()
     browser.close()

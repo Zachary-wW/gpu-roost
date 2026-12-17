@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
 import {
   aliases,
+  validate,
   change,
   lookup,
   validContainer,
@@ -86,6 +87,10 @@ export default function activate(orca) {
         })
     }
     return { containers }
+  })
+  orca.panels.handle('roost.sshMethod', async ({ target, port }) => {
+    const host = validate({ name: 'preview', target, port })
+    return { method: (await route(host)).method }
   })
   orca.panels.handle('roost.list', async () => {
     const rows = readRegistry()

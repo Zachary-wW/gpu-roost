@@ -26,6 +26,8 @@
 
 **[SSH 连接复用](docs/connections.md#ssh-连接复用)**。如果终端已建立可复用的 OpenSSH 主连接，导入主机就能看到「共享 SSH」。没有配置 ControlMaster 也可以直接点「登录」。连接有效期间，Orca 侧栏、`gpu-roost` 命令行和获授权的 MCP 客户端都能复用它，远端无需安装额外服务。
 
+支持 SSH 直连、`ProxyJump` 跳板机和 `ProxyCommand` 代理。物理机详情会显示当前连接配置和复用方式。[更改 SSH 配置后如何检查连接](docs/connections.md#修改-ssh-配置后)
+
 ## 安装
 
 本机需要 **macOS、Orca 1.4.309 或更高版本、Node.js 22.13+ LTS 和 OpenSSH**。进入包含 `orca-plugin.json` 的源码目录，运行以下命令。

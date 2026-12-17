@@ -79,6 +79,76 @@ exit 1`,
   assert.deepEqual(logins(), [login, login])
 })
 
+test('route changes block shared reuse until a new master appears', (t) => {
+  const { root, run } = isolatedCli(t)
+  const config = join(root, 'config')
+  const socket = join(root, 'master')
+  writeFileSync(
+    join(root, 'test-ssh'),
+    `#!/bin/sh
+if [ "$1" = -G ]; then
+  echo "controlpath $HOME/master"
+  cat "$HOME/config"
+  exit
+fi
+for arg do
+  if [ "$arg" = check ]; then test ! -f "$HOME/offline"; exit $?; fi
+done
+exit 9`,
+    { mode: 0o700 },
+  )
+  run('add', 'gpu', 'dev')
+  const status = () => JSON.parse(run('list', '--json'))[0]
+  writeFileSync(config, 'proxycommand example --token private-value')
+  writeFileSync(socket, '')
+  assert.equal(status().method, 'ProxyCommand')
+  assert.equal(status().active, true)
+  assert.ok(!run('list', '--json').includes('private-value'))
+  writeFileSync(config, 'proxyjump gateway')
+  assert.equal(status().method, 'ProxyJump')
+  assert.equal(status().active, false)
+  assert.throws(() => run('connect', 'gpu'), /SSH 配置已更改/)
+  rmSync(socket)
+  writeFileSync(socket, '')
+  assert.equal(status().active, true)
+  writeFileSync(config, 'proxyjump gateway\nhostname other.example.org')
+  assert.match(status().issue, /SSH 配置已更改/)
+  writeFileSync(join(root, 'offline'), '')
+  assert.match(status().notice, /无响应/)
+  assert.equal(status().active, false)
+})
+
+test('login distinguishes configuration, authentication, proxy and direct connection errors', (t) => {
+  const { root, run } = isolatedCli(t)
+  writeFileSync(
+    join(root, 'test-ssh'),
+    `#!/bin/sh
+for host do :; done
+if [ "$1" = -G ]; then
+  case "$host" in
+    bad) echo secret >&2; exit 1 ;;
+    jump) echo 'proxyjump gateway' ;;
+    proxy) echo 'proxycommand example' ;;
+  esac
+  exit 0
+fi
+if [ "$host" = auth ]; then echo 'Permission denied (publickey).' >&2; fi
+exit 255`,
+    { mode: 0o700 },
+  )
+  for (const [name, message] of [
+    ['bad', /无法读取 SSH 配置/],
+    ['auth', /认证失败/],
+    ['jump', /代理连接失败/],
+    ['proxy', /代理连接失败/],
+    ['direct', /SSH 连接失败/],
+  ]) {
+    run('add', name, name)
+    assert.throws(() => run('connect', name), message)
+  }
+  assert.ok(!run('list', '--json').includes('secret'))
+})
+
 test('two CLI processes and MCP share a task, scoped grants and a GPU reservation', async (t) => {
   const { root, env, run } = isolatedCli(t)
   writeFileSync(

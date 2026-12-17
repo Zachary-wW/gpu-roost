@@ -28,6 +28,8 @@ Your code lives on a GPU server. Your agent runs locally. Pick a host or contain
 
 New masters can stay open for up to eight idle hours. Existing masters keep their own settings. GPU Roost leaves shared connections open and never stores your password or MFA codes.
 
+Host details show the configured route (direct, `ProxyJump` or `ProxyCommand`) and who manages the connection. GPU Roost stops reusing a shared socket if its destination, user, port or proxy settings change after the first successful check. It cannot reconstruct the route used before that check. If in doubt, wait for other sessions to finish, restart the master in your terminal and refresh the sidebar.
+
 ## Install
 
 Use a **local Orca workspace on macOS** with Orca 1.4.309 or later, Node.js 22.13+ LTS, and OpenSSH. In the source directory containing `orca-plugin.json`, run

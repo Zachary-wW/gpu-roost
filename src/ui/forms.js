@@ -165,7 +165,31 @@ export function showForm(api, kind, item = null, parent = '') {
     port = field('端口（可选）', 'port', '沿用 SSH 配置', false)
     port.inputMode = 'numeric'
     detach = check(form, '让代理进程在关闭终端后继续运行', !!initial.detachProxy)
-    note('代理需要交互式密码时请关闭此选项。')
+    const hint = note('代理需要交互式密码时请关闭此选项。')
+    const showProxy = (visible) => {
+      detach.parentElement.hidden = !visible
+      hint.hidden = !visible
+    }
+    showProxy(initial.method === 'ProxyCommand')
+    let revision = 0
+    const detect = async () => {
+      const current = ++revision
+      const host = target.value.trim()
+      if (!host) return
+      try {
+        const result = await request('roost.sshMethod', { target: host, port: port.value.trim() })
+        if (current === revision) showProxy(result.method === 'ProxyCommand')
+      } catch {
+        if (current === revision) showProxy(false)
+      }
+    }
+    for (const input of [target, port]) {
+      input.oninput = () => {
+        revision++
+        showProxy(false)
+      }
+      input.onchange = detect
+    }
   } else if (kind === 'cluster') {
     config = field('远程 Kubeconfig 路径', 'kubeconfig', '/root/.kube/config')
     note('填写 SSH 主机上的绝对路径。只使用可信的配置文件。')
@@ -345,7 +369,8 @@ export function showForm(api, kind, item = null, parent = '') {
       Object.assign(entry, {
         target: target.value.trim(),
         port: port.value.trim(),
-        detachProxy: detach.checked,
+        detachProxy: detach.checked && (!detach.parentElement.hidden ||
+          (initial.target === target.value.trim() && (initial.port || '') === port.value.trim())),
       })
     if (config)
       Object.assign(entry, {

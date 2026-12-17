@@ -69,6 +69,8 @@ with sync_playwright() as p:
     assert count()==before+1
     expect(page.locator('.memory-bar,.gpu-toggle,.device')).to_have_count(0)
     expect(page.locator('.facts')).to_contain_text('dev@west.example.org')
+    expect(page.locator('.facts')).to_contain_text('直连')
+    expect(page.locator('.facts')).to_contain_text('插件管理')
     page.get_by_label('Agent 权限',exact=True).select_option('execute')
     assert not page.evaluate("calls.some(([m])=>m==='roost.access')")
     button('取消').click()

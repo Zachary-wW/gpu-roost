@@ -13,9 +13,16 @@ import { podCommand } from './kube.mjs'
 
 const execute = promisify(execFile)
 const ssh = '/usr/bin/ssh'
+const digest = (parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+const configError = '无法读取 SSH 配置，请在终端用 ssh -G 检查主机别名和配置文件。'
+const changed = 'SSH 配置已更改。请确认其他会话已结束，再从终端重建共享连接并刷新。'
 export async function route(h) {
   const args = h.port ? ['-p', h.port] : []
-  const { stdout } = await execute(ssh, ['-G', '-T', ...args, '--', h.target], { timeout: 4000 })
+  const { stdout } = await execute(ssh, ['-G', '-T', ...args, '--', h.target], {
+    timeout: 4000,
+  }).catch(() => {
+    throw Error(configError)
+  })
   const value = (key) =>
     stdout
       .split('\n')
@@ -23,10 +30,16 @@ export async function route(h) {
       ?.slice(key.length + 1)
   const socket = value('controlpath')
   const shared = socket?.startsWith('/') && Buffer.byteLength(socket) <= 102 && !socket.includes('%')
-  const hash = createHash('sha256')
-    .update(JSON.stringify([h.target, h.port, value('user'), value('hostname'), value('port')]))
-    .digest('hex')
-    .slice(0, 20)
+  const proxy = value('proxycommand')
+  const jump = value('proxyjump')
+  const method = proxy && proxy !== 'none' ? 'ProxyCommand'
+    : jump && jump !== 'none' ? 'ProxyJump' : 'direct'
+  const endpoint = [value('user'), value('hostname') || h.target, value('port') || h.port]
+  const fingerprint = digest([...endpoint, proxy, jump])
+  // Keep existing direct sockets. Never reuse a private socket across proxy changes.
+  const parts = [h.target, h.port, value('user'), value('hostname'), value('port')]
+  if (method !== 'direct') parts.push(fingerprint)
+  const hash = digest(parts).slice(0, 20)
   const path = shared ? socket : join(dir, 'mux-' + hash)
   if (Buffer.byteLength(path) > 102) throw Error('SSH 套接字路径过长')
   return {
@@ -34,18 +47,39 @@ export async function route(h) {
     args,
     path,
     shared: Boolean(shared),
-    detachProxy: Boolean(h.detachProxy && value('proxycommand') && value('proxycommand') !== 'none'),
+    method,
+    fingerprint,
+    detachProxy: Boolean(h.detachProxy && method === 'ProxyCommand'),
+  }
+}
+// OpenSSH -O check proves liveness, not which route the master originally used.
+// Bind the first observed configuration to this socket, across CLI and worker processes.
+function verifySharedRoute(r, socket) {
+  const folder = join(dir, 'ssh-routes')
+  mkdirSync(folder, { recursive: true, mode: 0o700 })
+  const key = digest([r.path, socket.dev, socket.ino, socket.birthtimeMs])
+  const file = join(folder, key)
+  try {
+    writeFileSync(file, r.fingerprint, { flag: 'wx', mode: 0o600 })
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+    if (readFileSync(file, 'utf8') !== r.fingerprint) throw Error(changed)
   }
 }
 export async function connected(r) {
   if (!existsSync(r.path)) return false
   try {
+    const before = statSync(r.path)
     await execute(ssh, ['-F', '/dev/null', '-S', r.path, '-O', 'check', '--', r.host.target], {
       timeout: 2000,
     })
+    const after = statSync(r.path)
+    if (before.ino !== after.ino || before.dev !== after.dev) throw Error('SSH 连接已变化，请刷新。')
+    if (r.shared) verifySharedRoute(r, after)
     return true
-  } catch {
-    return false
+  } catch (error) {
+    if (error.code === 'ENOENT' || typeof error.code === 'number' || error.killed) return false
+    throw error
   }
 }
 export async function overview(rows = readRegistry(), targets = rows) {
@@ -54,11 +88,16 @@ export async function overview(rows = readRegistry(), targets = rows) {
   async function checkNext() {
     while (hosts.length) {
       const h = hosts.shift()
+      const state = { active: false }
+      states.set(h.name, state)
       try {
         const r = await route(h)
-        states.set(h.name, { active: await connected(r), shared: r.shared })
+        state.method = r.method
+        state.shared = r.shared
+        state.active = await connected(r)
+        if (!state.active && existsSync(r.path)) state.notice = 'SSH 主连接无响应，请重新登录。'
       } catch (e) {
-        states.set(h.name, { active: false, issue: e.message.split('\n').at(-1) || 'SSH 配置错误' })
+        state.issue = e.message
       }
     }
   }
@@ -160,11 +199,32 @@ export async function executeRemote(r, cmd) {
   const [code] = await Promise.all([exited, stream])
   return code || frame.stream.code
 }
-export function interactive(args, detached = false) {
+function loginFailure(message, method) {
+  if (/host key verification failed|host identification has changed/i.test(message))
+    return '主机密钥验证失败，请先核对服务器身份。'
+  if (/bad configuration|bad owner or permissions|bad configuration option/i.test(message))
+    return configError
+  if (/permission denied|authentication failed|too many authentication failures/i.test(message))
+    return 'SSH 认证失败，请检查账号、密钥或多因素认证。'
+  if (method !== 'direct') return '代理连接失败，请检查跳板机、代理程序和认证状态。'
+  return 'SSH 连接失败，请检查主机地址、端口和网络。'
+}
+export function interactive(args, detached = false, loginMethod = null) {
   return new Promise((resolve, reject) => {
-    const child = spawn(ssh, args, { stdio: 'inherit', detached })
+    const stdio = loginMethod ? ['inherit', 'inherit', 'pipe'] : 'inherit'
+    const child = spawn(ssh, args, { stdio, detached })
+    let tail = ''
+    child.stderr?.on('data', (data) => {
+      process.stderr.write(data)
+      tail = (tail + data).slice(-4096)
+    })
     child.once('error', reject)
-    child.once('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' ? 130 : 1)))
+    // A background proxy can hold stderr open after ssh -f exits.
+    child.once('exit', (code, signal) => {
+      child.stderr?.unref()
+      if (loginMethod && code) reject(Error(loginFailure(tail, loginMethod)))
+      else resolve(code ?? (signal === 'SIGINT' ? 130 : 1))
+    })
   })
 }
 export async function connect(r) {
@@ -219,8 +279,9 @@ export async function connect(r) {
         r.host.target,
       ],
       r.detachProxy,
+      r.method,
     )
-    if (code || !(await connected(r))) throw Error('SSH 登录失败，请检查认证方式、网络及 SSH 配置')
+    if (code || !(await connected(r))) throw Error('SSH 主连接未建立或已断开，请重新登录。')
   } finally {
     unlinkSync(lock)
   }

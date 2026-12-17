@@ -409,9 +409,11 @@ function drawRows() {
     for (const r of members) {
       const b = button(r.name, () => detail(r), 'name')
       const [status, tone] = state(r)
-      const open = r.active
-        ? tool('shell', '打开终端 ' + r.name, () => shell(r))
-        : button('登录', () => shell(r), 'link')
+      const open = r.issue
+        ? button('查看原因', () => detail(r), 'link')
+        : r.active
+          ? tool('shell', '打开终端 ' + r.name, () => shell(r))
+          : button('登录', () => shell(r), 'link')
       const tools = group(
         'tools',
         !demo && open,
@@ -688,7 +690,13 @@ function detail(r) {
     text.translate = false
     info.append(el('small', '', label), text)
   }
+  if (r.kind === 'host' && r.method) {
+    info.append(el('small', '', '连接方式'), el('span', '', r.method === 'direct' ? '直连' : r.method))
+    if (r.active)
+      info.append(el('small', '', '连接复用'), el('span', '', r.shared ? '系统共享' : '插件管理'))
+  }
   body.append(group('line', heading, status), info)
+  if (r.issue || r.notice) body.append(el('p', 'error', r.issue || r.notice))
   const output = group('stack result')
   const operate = async (op, id) => {
     output.replaceChildren(el('p', '', '读取中…'))
@@ -725,6 +733,14 @@ function detail(r) {
       button('工作负载', () => operate('workloads')),
       button('模板', () => operate('templates')),
     )
+  } else if (r.issue) {
+    controls.append(button('重新检查', async () => {
+      await refresh()
+      const updated = find(r.name)
+      if (page !== 'detail' || current !== r.name) return
+      if (updated) detail(updated)
+      else backToList()
+    }))
   } else {
     controls.append(
       button(r.active ? '打开终端' : '登录', () => shell(r), 'primary'),

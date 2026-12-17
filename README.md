@@ -30,7 +30,9 @@
 
 ## 安装
 
-本机需要 **macOS、Orca 1.4.309 或更高版本、Node.js 22.13+ LTS 和 OpenSSH**。进入包含 `orca-plugin.json` 的源码目录，运行以下命令。
+[下载 GPU Roost v1.0.0](https://github.com/Zachary-wW/gpu-roost/releases/download/v1.0.0/gpu-roost-1.0.0.zip)，解压后进入 `gpu-roost` 目录。
+
+本机需要 **macOS、Orca 1.4.309 或更高版本、Node.js 22.13+ LTS 和 OpenSSH**。在包含 `orca-plugin.json` 的目录中运行以下命令。
 
 ```sh
 orca plugin inspect . --json

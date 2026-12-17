@@ -32,6 +32,8 @@ Host details show the configured route (direct, `ProxyJump` or `ProxyCommand`) a
 
 ## Install
 
+[Download GPU Roost v1.0.0](https://github.com/Zachary-wW/gpu-roost/releases/download/v1.0.0/gpu-roost-1.0.0.zip), unzip it and open the `gpu-roost` directory.
+
 Use a **local Orca workspace on macOS** with Orca 1.4.309 or later, Node.js 22.13+ LTS, and OpenSSH. In the source directory containing `orca-plugin.json`, run
 
 ```sh

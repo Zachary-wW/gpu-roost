@@ -23,6 +23,8 @@ SECURITY.md
 assets/icon.png
 assets/sidebar.png
 assets/workflow-dark.png
+assets/workflow-en-dark.png
+assets/workflow-en-light.png
 assets/workflow-light.png
 bin/link-cli.mjs
 bin/oremote.mjs

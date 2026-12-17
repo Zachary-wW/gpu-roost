@@ -29,3 +29,5 @@ __pycache__/
 !assets/workflow-dark.png
 .claude/worktrees/
 .venv/
+!assets/workflow-en-light.png
+!assets/workflow-en-dark.png

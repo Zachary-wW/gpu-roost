@@ -29,7 +29,7 @@ window.orca={plugin:{request:async (method,params)=>{
 }}}
 """
 
-def load_panel(page):
+def load_panel(page, locale="zh-CN"):
     def respond(route):
         url = route.request.url
         if not url.startswith("http://panel.test/"):
@@ -40,5 +40,5 @@ def load_panel(page):
         route.fulfill(path=path)
 
     page.route("**/*", respond)
-    page.add_init_script(mock)
+    page.add_init_script(mock + f"\nwindow.orca.locale = {locale!r}")
     page.goto("http://panel.test/panel.html")

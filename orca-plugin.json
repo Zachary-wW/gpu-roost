@@ -3,8 +3,16 @@
   "id": "remote-fleet",
   "name": "GPU Roost",
   "icon": "assets/icon.png",
+  "author": { "name": "Zachary-wW", "url": "https://github.com/Zachary-wW" },
+  "license": "MIT",
+  "repository": "https://github.com/Zachary-wW/gpu-roost",
+  "homepage": "https://github.com/Zachary-wW/gpu-roost",
+  "screenshots": [
+    { "path": "assets/workflow-en-dark.png", "theme": "dark", "alt": "Connect a host, check GPU memory and set agent access in Orca." },
+    { "path": "assets/workflow-en-light.png", "theme": "light", "alt": "Connect a host, check GPU memory and set agent access in Orca." }
+  ],
   "version": "1.0.0",
-  "description": "SSH, Docker and Kubernetes for developers and agents. GPU 监控、远程终端与 Agent 授权。",
+  "description": "Monitor remote GPUs and run experiments with coding agents over SSH, Docker and Kubernetes. 远程 GPU 监控与实验管理。",
   "engines": { "orca": ">=1.4.309" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -15,7 +23,7 @@
       {
         "id": "fleet",
         "title": "GPU Roost",
-        "icon": "cloud",
+        "icon": { "mode": "fill", "path": "M1 4H14.5C17.7 4 19.8 5.3 20.4 8.2L23.5 10.6L19.4 11.6C17.3 17.1 12.7 20.2 5 20.2L9 16H12.4L14 14.2H8.2Q5.8 14.2 4 10.2H11L12.6 8.4H6Q3.2 8.4 1 4Z M18 8A1.25 1.25 0 1 0 15.5 8A1.25 1.25 0 1 0 18 8Z" },
         "entry": "src/ui/panel.html"
       }
     ]

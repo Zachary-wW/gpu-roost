@@ -3,7 +3,7 @@ const notice = document.querySelector('#notice')
 const paths = {
   settings:
     'M9 4l1-2h4l1 2 2 1 3 .3 2 3.5-1.5 2v2.4l1.5 2-2 3.5-3 .3-2 1-1 2h-4l-1-2-2-1-3-.3-2-3.5 1.5-2v-2.4L2 8.8l2-3.5L7 5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
-  brand: 'M3 11l9-7 9 7M5 13v5h14v-5M9 18v2m3-2v2m3-2v2M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  brand: 'M1 4H14.5C17.7 4 19.8 5.3 20.4 8.2L23.5 10.6L19.4 11.6C17.3 17.1 12.7 20.2 5 20.2L9 16H12.4L14 14.2H8.2Q5.8 14.2 4 10.2H11L12.6 8.4H6Q3.2 8.4 1 4Z M18 8A1.25 1.25 0 1 0 15.5 8A1.25 1.25 0 1 0 18 8Z',
   agent:
     'M12 3v4M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM8 12v2m8-2v2M10 17h4',
   add: 'M12 4v16M4 12h16',
@@ -35,6 +35,10 @@ export function icon(id) {
   svg.setAttribute('aria-hidden', 'true')
   const path = document.createElementNS(svg.namespaceURI, 'path')
   path.setAttribute('d', paths[id])
+  if (id === 'brand') {
+    path.setAttribute('fill', 'currentColor')
+    path.setAttribute('stroke', 'none')
+  }
   if (id === 'more') path.setAttribute('stroke-width', '3')
   svg.append(path)
   return svg

@@ -42,11 +42,11 @@ python3 tools/package.py --check
 
 ## 更新文档截图
 
-首页使用真实面板和[虚构环境](src/ui/demo.js)。浏览器测试和截图共享 [panel_fixture.py](tools/panel_fixture.py)，只允许读取本地界面文件。不要提交个人 Orca 截图。
+中英文首页使用真实面板和[虚构环境](src/ui/demo.js)。浏览器测试和截图共享 [panel_fixture.py](tools/panel_fixture.py)，只允许读取本地界面文件。不要提交个人 Orca 截图。
 
 ```sh
 python3 tools/readme-preview.py
 ROOST_SCREENSHOT="$PWD/assets/sidebar.png" python3 tools/test-panel.py
 ```
 
-检查明暗两张图是否完整，再核对中英文 README 的图片说明。提交问题时提供最小复现步骤、预期结果和实际结果。涉及授权或敏感数据的问题请按[安全说明](SECURITY.md)私下报告。
+脚本从清单中的侧栏图标路径生成彩色插件图标。检查两种语言的明暗截图是否完整，再核对中英文 README 的图片说明。提交问题时提供最小复现步骤、预期结果和实际结果。涉及授权或敏感数据的问题请按[安全说明](SECURITY.md)私下报告。

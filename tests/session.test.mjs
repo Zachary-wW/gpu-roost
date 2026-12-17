@@ -27,13 +27,26 @@ test('two CLI processes and MCP share a task, scoped grants and a GPU reservatio
     `#!/bin/sh
 if [ "$1" = -G ];then echo "controlpath $HOME/ready";exit;fi
 for arg do [ "$arg" != check ] || exit 0; done
+arg=$(printf '%s' "$arg" | sed \
+  -e "s|/etc/machine-id|$HOME/fake-machine-id|g" \
+  -e "s|/var/lib/dbus/machine-id|$HOME/fake-machine-id|g" \
+  -e "s|/sys/class/dmi/id/product_uuid|$HOME/fake-product-uuid|g")
 exec sh -c "$arg"`,
     { mode: 0o700 },
   )
   writeFileSync(join(root, 'ready'), '')
-  writeFileSync(join(root, 'nvidia-smi'), '#!/bin/sh\necho "GPU-aabb, 0, Test, 1024, 8192, 2"', {
-    mode: 0o700,
-  })
+  writeFileSync(join(root, 'fake-machine-id'), '0123456789abcdef0123456789abcdef\n')
+  writeFileSync(join(root, 'fake-product-uuid'), '11111111-2222-3333-4444-555555555555\n')
+  writeFileSync(
+    join(root, 'nvidia-smi'),
+    `#!/bin/sh
+case "$*" in
+  *query-compute-apps*) echo "GPU-aabb, 123, 512" ;;
+  *query-gpu=uuid*) echo "GPU-aabb, 0, 1024, 8192, 2, 0000:3b:00.0" ;;
+  *) echo "GPU-aabb, 0, Test, 1024, 8192, 2" ;;
+esac`,
+    { mode: 0o700 },
+  )
   const run = (...args) =>
     execFileSync(process.execPath, ['bin/oremote.mjs', ...args], {
       cwd: root,
@@ -75,7 +88,6 @@ exec sh -c "$arg"`,
   run('access', 'lab', 'read')
   assert.equal(mcp('exec', { name: 'lab', argv: ['pwd'] }).isError, true)
   assert.equal(mcp('logs', { name: 'hidden', id: 'j-01234567-89a' }).isError, true)
-  assert.equal(json('agent', 'pick', '--min-free', '2048').name, 'lab')
   const denied = mcp('logs', { name: 'lab', id: 'j-01234567-89a' })
   assert.equal(denied.isError, true)
   assert.equal(denied.content[0].text, '无法读取该任务的日志，请核对任务和连接')
@@ -100,28 +112,15 @@ exec sh -c "$arg"`,
   assert.equal(tasks[0].jobs[0].label, 'build')
   assert.equal(JSON.parse(mcp('logs', { name: 'lab', id }).content[0].text).output, 'hello')
   assert.deepEqual(json('tasks', 'hidden').tasks[0].jobs, [])
-  assert.throws(
-    () => run('schedule', 'lab', '--minutes', '0', '--', 'true'),
-    (e) => e.stderr.includes('预留时长'),
-  )
-  const planned = json('schedule', 'lab', '--min-free', '4096', '--', 'printenv', 'CUDA_VISIBLE_DEVICES')
-  assert.equal(planned.name, 'lab')
-  assert.equal(planned.id, undefined)
-  assert.equal(json('tasks', 'lab').tasks[0].jobs.length, 1)
-  const scheduled = json(
-    'schedule',
-    'lab',
-    '--min-free',
-    '4096',
-    '--apply',
-    '--',
-    'printenv',
-    'CUDA_VISIBLE_DEVICES',
-  )
-  assert.equal(run('logs', 'lab', scheduled.id), 'GPU-aabb')
-  assert.equal(json('pick', 'lab'), null)
-  assert.equal(json('release', scheduled.token).released, true)
-  assert.equal(json('pick', 'lab').name, 'lab')
+  const cliGpu = json('gpu', 'lab')
+  assert.equal(cliGpu.data.hosts.length, 1)
+  assert.equal(cliGpu.data.physicalGpus.length, 1)
+  const mcpGpu = JSON.parse(mcp('gpu', { name: 'lab' }).content[0].text)
+  assert.equal(mcpGpu.snapshotId.startsWith('snapshot:'), true)
+  assert.equal(mcpGpu.data.physicalGpus[0].memory.value.usedBytes, 1024 * 1024 * 1024)
+  assert.throws(() => run('release'), /CLAIM_ID/)
+  for (const retired of ['pick', 'reserve', 'schedule'])
+    assert.throws(() => run(retired), (e) => e.stderr.includes('已移除'))
   run('access', 'lab', 'off')
   assert.deepEqual(JSON.parse(mcp('discover').content[0].text).targets, [])
   assert.equal(mcp('logs', { name: 'lab', id }).isError, true)

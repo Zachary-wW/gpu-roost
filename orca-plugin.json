@@ -1,9 +1,10 @@
 {
   "manifestVersion": 2,
   "id": "remote-fleet",
-  "name": "远程机器",
-  "version": "0.4.0",
-  "description": "SSH, Docker and Kubernetes for developers and agents. GPU 看板、任务日志与 MCP 授权。",
+  "name": "GPU Roost",
+  "icon": "assets/icon.png",
+  "version": "1.0.0",
+  "description": "SSH, Docker and Kubernetes for developers and agents. GPU 监控、远程终端与 Agent 授权。",
   "engines": { "orca": ">=1.4.309" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -13,10 +14,9 @@
     "panels": [
       {
         "id": "fleet",
-        "title": "远程机器",
+        "title": "GPU Roost",
         "icon": "cloud",
-        "entry": "src/panel.tsx",
-        "ui": "components"
+        "entry": "src/ui/panel.html"
       }
     ]
   },

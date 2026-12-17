@@ -11,6 +11,11 @@ export function launch(argv, key, label = '') {
     throw Error('任务名最多 64 个字符，可包含字母、数字、空格和 . _ -')
   const id = 'j-' + randomUUID().slice(0, 12)
   const wrapper =
+    'pid=$$; tick=; if [ -r /proc/$pid/stat ]; then tick=$(awk \'{s=$0; sub(/^.*\\) /,"",s); print $20}\' /proc/$pid/stat); fi; ' +
+    'if [ -n "$tick" ] && [ -n "$PIDNS" ]; then ' +
+    'printf \'{"jobId":"%s","name":"%s","issuer":"remote-fleet","taskId":"%s","pid":%s,"startTicks":"%s","pidNamespace":"%s"}\\n\' ' +
+    '"$JOB_ID" "$JOB_NAME" "$JOB_ID" "$pid" "$tick" "$PIDNS" > "$JOB_DIR/process.json.tmp" && ' +
+    'mv "$JOB_DIR/process.json.tmp" "$JOB_DIR/process.json"; fi; ' +
     '"$@"; result=$?; printf "%s\\n" "$result" > "$JOB_DIR/result.tmp" && mv "$JOB_DIR/result.tmp" "$JOB_DIR/result"'
   const script =
     prefix(key) +
@@ -18,6 +23,8 @@ export function launch(argv, key, label = '') {
     'JOB_DIR="$base/' +
     id +
     '"; export JOB_DIR; mkdir -p "$base" && mkdir "$JOB_DIR" || exit 1; ' +
+    'export JOB_ID=' + quote(id) + ' JOB_NAME=' + quote(label) +
+    ' PIDNS="$(readlink /proc/$$/ns/pid 2>/dev/null || true)"; ' +
     'printf "%s" ' +
     quote(label) +
     ' > "$JOB_DIR/label" || exit 1; ' +

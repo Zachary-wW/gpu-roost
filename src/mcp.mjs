@@ -20,7 +20,7 @@ function tool(name, description, properties, required = []) {
 
 const tools = [
   tool('discover', '列出可用的远端目标。', {}),
-  tool('gpu', '查询指定目标或全部可用目标的 GPU 状态。', { name }),
+  tool('gpu', '指定 Docker 或 Pod 名称时只返回容器可见设备。省略名称时仅查询已授权主机。', { name }),
   tool('jobs', '列出指定目标或全部可用目标的后台任务。', { name }),
   tool(
     'logs',
@@ -42,11 +42,22 @@ const tools = [
     },
     ['name', 'argv'],
   ),
-  tool('pick', '按空闲显存和利用率筛选 GPU。', {
-    count: { type: 'integer', minimum: 1 },
-    minFree: { type: 'integer', minimum: 0, description: '最少空闲显存，单位 MiB。' },
-    maxUtil: { type: 'integer', minimum: 0, maximum: 100, description: '最高利用率，单位 %。' },
+  tool('claims_list', '列出本地 claim authority 的记录，不含 capability。支持 owner、targetKey、state 过滤。', {
+    owner: { type: 'object' }, targetKey: { type: 'string' }, state: { type: 'string', enum: ['active', 'expired', 'released'] },
   }),
+  tool('claims_get', '读取一个 claim 的公开记录，不含 capability。', { claimId: { type: 'string' } }, ['claimId']),
+  tool('claims_acquire', '显式申请一组 host_gpu 或 pod_gpu 目标。所有目标重叠必须被证明，成功时返回一次性 capability。', {
+    targets: { type: 'array', items: { type: 'object' }, minItems: 1 }, durationMs: { type: 'integer', minimum: 1 }, purpose: { type: 'object' },
+    ownerLabels: { type: 'object' }, idempotencyKey: { type: 'string' },
+  }, ['targets', 'durationMs', 'purpose', 'idempotencyKey']),
+  tool('claims_renew', '用 claim capability 和当前 generation 显式续期；不会复活过期 claim。', {
+    claimId: { type: 'string' }, capability: { type: 'string' }, expectedGeneration: { type: 'integer', minimum: 1 },
+    durationMs: { type: 'integer', minimum: 1 }, purpose: { type: 'object' }, idempotencyKey: { type: 'string' },
+  }, ['claimId', 'capability', 'expectedGeneration', 'durationMs', 'purpose', 'idempotencyKey']),
+  tool('claims_release', '用 claim capability 和 generation 释放 claim。', {
+    claimId: { type: 'string' }, capability: { type: 'string' }, expectedGeneration: { type: 'integer', minimum: 1 },
+    durationMs: { type: 'integer', minimum: 1 }, purpose: { type: 'object' }, idempotencyKey: { type: 'string' },
+  }, ['claimId', 'capability', 'expectedGeneration', 'durationMs', 'purpose', 'idempotencyKey']),
 ]
 
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -54,12 +65,18 @@ const string = (v) => typeof v === 'string' && !v.includes('\0') && v.isWellForm
 
 function valid(value, schema) {
   if (schema.type === 'string')
-    return string(value) && (!schema.pattern || new RegExp(schema.pattern).test(value))
+    return string(value) && (!schema.pattern || new RegExp(schema.pattern).test(value)) && (!schema.enum || schema.enum.includes(value))
   if (schema.type === 'integer')
     return (
       Number.isSafeInteger(value) && value >= schema.minimum && value <= (schema.maximum ?? Infinity)
     )
-  return Array.isArray(value) && value.length >= schema.minItems && value.every(string) && !!value[0]
+  if (schema.type === 'array') {
+    if (!Array.isArray(value) || !schema.items || value.length < (schema.minItems ?? 0)) return false
+    if (schema.items?.type === 'string') return value.every(string) && (!schema.minItems || value.length >= schema.minItems)
+    return value.every(object)
+  }
+  if (schema.type === 'object') return value === null || (typeof value === 'object' && !Array.isArray(value))
+  return false
 }
 
 const error = (code, message) => ({ error: { code, message } })

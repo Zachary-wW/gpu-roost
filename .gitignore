@@ -23,3 +23,9 @@ id_rsa*
 id_ed25519*
 __pycache__/
 *.pyc
+!assets/icon.png
+!assets/sidebar.png
+!assets/workflow-light.png
+!assets/workflow-dark.png
+.claude/worktrees/
+.venv/

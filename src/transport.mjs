@@ -100,6 +100,22 @@ export function command(item, argv, shell = false) {
   }
   return shell && !item.cwd ? '' : line(['sh', '-c', body])
 }
+function remoteError(message, reason) {
+  return Object.assign(new Error(message), { reason })
+}
+function commandFailureReason(text, code) {
+  const lower = text.toLowerCase()
+  if (/permission denied|operation not permitted|未授权|拒绝访问/.test(lower))
+    return 'permission_denied'
+  if (
+    code === 127 ||
+    /command not found|no such file or directory|not found|未找到/.test(lower)
+  )
+    return 'not_found'
+  if (/unsupported|not supported|unknown option|invalid option|不支持|未知选项/.test(lower))
+    return 'unsupported'
+  return 'source_unavailable'
+}
 export async function capture(r, cmd, signal) {
   if (!(await connected(r))) throw Error('请先打开终端完成登录，再刷新连接')
   const frame = framed(cmd)
@@ -116,16 +132,20 @@ export async function capture(r, cmd, signal) {
     stdout = result.stdout
     stderr = result.stderr.toString().trim()
   } catch (e) {
-    throw Error(
+    throw remoteError(
       e.killed
         ? '远端响应超时，请检查连接'
         : e.stderr?.toString().trim().slice(-350) ||
             (e.code === 'ABORT_ERR' ? '操作已取消' : 'SSH 通道异常，请刷新连接'),
+      e.killed || e.code === 'ETIMEDOUT' ? 'timeout' : 'transport_error',
     )
   }
   const { code, body } = frame.decode(stdout)
   const output = body.toString().trim()
-  if (code !== 0) throw Error('远端退出码 ' + code + ' ' + (stderr || output).slice(-350))
+  if (code !== 0) {
+    const detail = (stderr || output).slice(-350)
+    throw remoteError('远端退出码 ' + code + ' ' + detail, commandFailureReason(detail, code))
+  }
   return output
 }
 export async function executeRemote(r, cmd) {

@@ -1,22 +1,88 @@
 """Create a reproducible source archive from reviewed files only. Python 3.9+."""
+import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+from posixpath import normpath
 import re
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = """
-.gitattributes .gitignore README.md SECURITY.md GUIDE.md orca-plugin.json tsconfig.json
-bin/link-cli.mjs bin/oremote.mjs
-src/agent.mjs src/binding.mjs src/board.tsx src/dashboard.mjs src/gpu.mjs
-src/mcp.mjs src/sync.mjs src/tasks.mjs
-tests/access.test.mjs tests/gpu.test.mjs tests/mcp.test.mjs tests/session.test.mjs tests/sync.test.mjs
-src/jobs.mjs src/kube.mjs src/panel.check.ts src/panel.test.tsx src/panel.tsx
-src/protocol.ts src/registry.mjs src/sample.ts src/shell.mjs src/status.mjs
-src/transport.mjs src/worker.mjs tests/core.test.mjs tools/package.py
+.gitattributes
+.gitignore
+CHANGELOG.md
+CONTRIBUTING.md
+GUIDE.md
+LICENSE
+README.en.md
+README.md
+SECURITY.md
+assets/icon.png
+assets/sidebar.png
+assets/workflow-dark.png
+assets/workflow-light.png
+bin/link-cli.mjs
+bin/oremote.mjs
+docs/connections.md
+orca-plugin.json
+skills/gpu-roost/SKILL.md
+src/agent.mjs
+src/binding.mjs
+src/claim-cli.mjs
+src/claim-service.mjs
+src/claims.mjs
+src/dashboard.mjs
+src/host-gpu.mjs
+src/jobs.mjs
+src/kube.mjs
+src/mcp.mjs
+src/placement-overlap.mjs
+src/process-read.mjs
+src/registry.mjs
+src/resource-contract.d.ts
+src/resource-contract.mjs
+src/resource-read.mjs
+src/setup.mjs
+src/shell.mjs
+src/status.mjs
+src/sync.mjs
+src/tasks.mjs
+src/transport.mjs
+src/ui/controls.js
+src/ui/demo.js
+src/ui/forms.js
+src/ui/gpu-view.js
+src/ui/i18n.js
+src/ui/panel.css
+src/ui/panel.html
+src/ui/panel.js
+src/ui/setup.js
+src/worker.mjs
+tests/access.test.mjs
+tests/claim-adapters.test.mjs
+tests/claim-cli.test.mjs
+tests/claims.test.mjs
+tests/core.test.mjs
+tests/fixtures/resource-contract.json
+tests/gpu.test.mjs
+tests/host-gpu.test.mjs
+tests/mcp.test.mjs
+tests/process-read.test.mjs
+tests/resource-contract.test.mjs
+tests/resource-ledger.test.mjs
+tests/resource-read.test.mjs
+tests/session.test.mjs
+tests/setup.test.mjs
+tests/sync.test.mjs
+tests/ui-worker.test.mjs
+tools/package.py
+tools/panel_fixture.py
+tools/readme-preview.py
+tools/test-forms.py
+tools/test-panel.py
 """.split()
 
 # Catch common mistakes before packaging. This cannot replace reviewing the diff.
@@ -41,18 +107,46 @@ def verify(name, data):
             raise ValueError(f"Review {name}: possible {reason}")
 
 
-def package():
+def check_docs(files):
+    """Check relative Markdown links, HTML images and simple heading anchors."""
+    for name, data in files.items():
+        if not name.endswith(".md"):
+            continue
+        text = data.decode()
+        links = re.findall(r'\]\(([^)]+)\)|(?:href|src|srcset)="([^"]+)"', text)
+        for markdown, html in links:
+            link = markdown or html
+            if link.startswith(("https://", "http://", "mailto:")):
+                continue
+            path, _, anchor = link.partition("#")
+            target = normpath(str(Path(name).parent / path)) if path else name
+            if target not in files:
+                raise ValueError(f"Missing link in {name}: {link}")
+            if anchor:
+                headings = re.findall(r"^#+ (.+)$", files[target].decode(), re.M)
+                if anchor not in {h.lower().replace(" ", "-") for h in headings}:
+                    raise ValueError(f"Missing heading in {name}: {link}")
+
+
+def package(check_only=False):
     files = {}
-    names = FILES + (["LICENSE"] if (ROOT / "LICENSE").exists() else [])
-    for name in sorted(names):
+    for name in sorted(FILES):
         path = ROOT / name
         if path.resolve() != path or not path.is_file():
             raise ValueError(f"Missing or linked file: {name}")
         files[name] = path.read_bytes()
-        verify(name, files[name])
+        if name.startswith("assets/") and name.endswith(".png"):
+            if not files[name].startswith(b"\x89PNG\r\n\x1a\n") or len(files[name]) > 256 * 1024:
+                raise ValueError(f"Invalid PNG: {name}")
+        else:
+            verify(name, files[name])
     version = json.loads(files["orca-plugin.json"])["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected a numeric release version")
+    check_docs(files)
+    if check_only:
+        print(f"Checked {len(files)} source files and documentation links")
+        return
     dist = ROOT / "dist"
     if dist.is_symlink():
         raise ValueError("Refusing a symlinked dist directory")
@@ -74,4 +168,6 @@ def package():
 
 
 if __name__ == "__main__":
-    package()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Validate inputs without writing a ZIP")
+    package(parser.parse_args().check)

@@ -136,7 +136,7 @@ export function aliases() {
 }
 export function lookup(name, rows = readRegistry()) {
   const item = rows.find((t) => t.name === name)
-  if (!item) throw Error('未找到目标，请先在「远程机器」中添加')
+  if (!item) throw Error('未找到目标，请先在「GPU Roost」中添加')
   if (item.kind === 'pod') {
     const cluster = rows.find((t) => t.name === item.parent)
     return { item: { ...item, cluster }, host: rows.find((t) => t.name === cluster.parent) }

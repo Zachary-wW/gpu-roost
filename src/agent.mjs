@@ -2,6 +2,7 @@ import { readRegistry, lookup, identity, validName } from './registry.mjs'
 import { preferred } from './binding.mjs'
 import { overview, command, route, capture } from './transport.mjs'
 import { launch, logs } from './jobs.mjs'
+import { dispatchScopedClaim } from './claim-service.mjs'
 
 export function mcpDispatcher(args) {
   let readOnly = false
@@ -27,6 +28,11 @@ export async function dispatch(op, input = {}, { readOnly = false, only } = {}) 
   }
 
   const allowed = rows.filter((t) => t.grant && (!only || only.has(t.name)))
+  if (['claims_list', 'claims_get', 'claims_acquire', 'claims_renew', 'claims_release'].includes(op)) {
+    if (readOnly && op !== 'claims_list' && op !== 'claims_get') throw Error('只读模式不能更改 claim')
+    const operation = op.slice('claims_'.length)
+    return dispatchScopedClaim(operation, input, { rows, allowed })
+  }
   const t = allowed.find((r) => r.name === input.name)
   if (op === 'discover') {
     const current = preferred(rows)
@@ -38,22 +44,28 @@ export async function dispatch(op, input = {}, { readOnly = false, only } = {}) 
     }))
     return { targets, preferred: targets.some((t) => t.name === current) ? current : null }
   }
-  if (!['gpu', 'pick', 'jobs', 'logs', 'exec', 'run'].includes(op)) throw Error('不支持的 Agent 操作')
-  if (!t && (input.name !== undefined || !['gpu', 'pick', 'jobs'].includes(op)))
+  if (!['gpu', 'jobs', 'logs', 'exec', 'run'].includes(op)) throw Error('不支持的 Agent 操作')
+  if (!t && (input.name !== undefined || !['gpu', 'jobs'].includes(op)))
     throw Error('未授权此操作')
   if (['run', 'exec'].includes(op) && (readOnly || t.grant.access !== 'execute'))
     throw Error('未授权执行')
-  if (op === 'jobs' || op === 'gpu' || op === 'pick') {
-    const targets = await overview(rows, t ? [t] : allowed)
+  if (op === 'jobs' || op === 'gpu') {
     if (op === 'jobs') {
+      const targets = await overview(rows, t ? [t] : allowed)
       const { taskBoard } = await import('./tasks.mjs')
       return taskBoard(rows, targets)
     }
-    const { scanGpu, pickGpu } = await import('./gpu.mjs')
-    const snapshot = await scanGpu(targets, undefined, rows)
-    return op === 'pick'
-      ? pickGpu(snapshot, input)
-      : snapshot.map((s) => (s.error ? { name: s.name, error: '无法读取 GPU', gpus: [] } : s))
+    const { collectHostGpuSnapshot, containerGpu } = await import('./host-gpu.mjs')
+    if (t?.parent) {
+      const { item, host } = lookup(t.name, rows)
+      try {
+        return { name: t.name, ...await containerGpu(item, host) }
+      } catch {
+        throw Error('无法读取容器内 GPU，请检查容器状态与 nvidia-smi')
+      }
+    }
+    const hosts = (t ? [t] : allowed).filter((row) => row.kind === 'host')
+    return collectHostGpuSnapshot(hosts, { processDetails: false })
   }
   const { item, host } = lookup(t.name, rows)
   const key = identity(t.name, rows)

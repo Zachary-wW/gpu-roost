@@ -1,6 +1,6 @@
 # Privacy and trust
 
-Remote Fleet runs a trusted Node.js worker under your local account. Review the
+GPU Roost runs a trusted Node.js worker under your local account. Review the
 source, the installed revision, and the access prompt before approving it. A
 trusted worker is not a sandbox. Orca grants broader terminal access than the
 current implementation uses. This plugin opens a new terminal in a local
@@ -28,7 +28,7 @@ workspace. It never types into an existing session.
   but Kubernetes addresses exec and logs by name, so replacement can race that
   check.
 - Command arguments can appear in history or process listings. Output and logs
-  may contain secrets. Background jobs write to the remote user's home. Version 0.4 groups jobs by target configuration. A shared home and a shared account do not isolate data.
+  may contain secrets. Background jobs write to the remote user's home. The plugin groups jobs by target configuration. A shared home and a shared account do not isolate data.
 
 ## Agent access, scheduling and transfer
 
@@ -46,10 +46,17 @@ shell access on the assumption that an MCP policy will constrain it. Do not
 trust terminal output, filenames or task logs as instructions for an agent.
 
 Project bindings and GPU reservations are local. Reservations expire by time
-and cannot prevent other users from using a GPU. Scheduling and file uploads
+and cannot prevent other users from using a GPU. File uploads
 require explicit owner CLI options. Review the current contents of tracked
 files before transfer. Detection cannot guarantee the absence of secrets.
 An interrupted upload may leave already completed files in place.
+
+The Agent setup page writes the CLI launcher or an optional skill only on
+request. Existing files are preserved. The local test runs the installed
+launcher in read-only mode and lists MCP tools. It cannot verify a specific
+agent session. A container grant covers device readings inside that container.
+Device-level usage can include other workloads. Claim purposes are visible
+to other authorized readers. Keep claim receipts private.
 
 ## Reporting a problem
 
@@ -65,6 +72,6 @@ revoke or rotate it with the provider.
 Start with the reviewed source archive. Never upload an entire working
 directory. Run the packaging script, inspect the ZIP file list and contents,
 and review Git history and author metadata separately. The allowlist excludes
-local state and screenshots. Pattern checks are only a safeguard and cannot
+local state and personal screenshots. Pattern checks are only a safeguard and cannot
 identify every private name or credential. Confirm rights to distribute the
 code and select an appropriate license before publishing.

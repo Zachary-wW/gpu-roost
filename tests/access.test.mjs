@@ -16,6 +16,8 @@ test('agents start empty, cannot escalate or see owner data and never inherit gr
   assert.deepEqual(JSON.parse(run('agent', 'discover')), { targets: [], preferred: null })
   run('docker', 'box', 'dev', 'work')
   run('access', 'box', 'read')
+  assert.deepEqual(JSON.parse(run('agent', 'gpu')).data.hosts, [])
+  assert.throws(() => run('agent', 'gpu', 'dev'), /未授权/)
   const discover = () => JSON.parse(run('agent', 'discover'))
   assert.deepEqual(
     discover().targets.map((t) => t.name),

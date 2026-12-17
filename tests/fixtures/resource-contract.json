@@ -1,0 +1,548 @@
+{
+  "snapshotId": "snapshot:fixture-complete",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T01:05:00.000Z",
+  "data": {
+    "hosts": [
+      {
+        "key": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+        "hostname": {
+          "state": "value",
+          "value": "compute-1",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "host-collector@1"
+        },
+        "platform": {
+          "state": "value",
+          "value": "linux/amd64",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "host-collector@1"
+        },
+        "connectionRefs": ["ssh:compute-1"]
+      }
+    ],
+    "physicalGpus": [
+      {
+        "key": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e",
+        "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+        "identity": { "state": "resolved" },
+        "gpuUuid": {
+          "state": "value",
+          "value": "GPU-11111111-1111-1111-1111-111111111111",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "gpuIndex": {
+          "state": "value",
+          "value": 0,
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "pciAddress": {
+          "state": "value",
+          "value": "0000:01:00.0",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "memory": {
+          "state": "value",
+          "value": { "usedBytes": 2147483648, "totalBytes": 85899345920 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1",
+          "validity": { "validUntil": "2026-12-17T01:02:00.000Z" }
+        },
+        "utilization": {
+          "state": "value",
+          "value": { "percent": 20, "intervalMs": 1000, "scope": "device" },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1",
+          "validity": { "validUntil": "2026-12-17T01:02:00.000Z" }
+        },
+        "processSummary": {
+          "state": "value",
+          "value": { "observedCount": 2, "knownCount": 2 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        }
+      },
+      {
+        "key": "gpu:e3fe1bc6ba2a440215a7ace28a3a1c8f45cfa1ed48a2d7022d04da8a5fec7c36",
+        "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+        "identity": { "state": "resolved" },
+        "gpuUuid": {
+          "state": "value",
+          "value": "GPU-22222222-2222-2222-2222-222222222222",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "gpuIndex": {
+          "state": "value",
+          "value": 1,
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "pciAddress": {
+          "state": "value",
+          "value": "0000:02:00.0",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "memory": {
+          "state": "value",
+          "value": { "usedBytes": 1073741824, "totalBytes": 85899345920 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1",
+          "validity": { "validUntil": "2026-12-17T01:02:00.000Z" }
+        },
+        "utilization": {
+          "state": "value",
+          "value": { "percent": 10, "intervalMs": 1000, "scope": "device" },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1",
+          "validity": { "validUntil": "2026-12-17T01:02:00.000Z" }
+        },
+        "processSummary": {
+          "state": "value",
+          "value": { "observedCount": 1, "knownCount": 1 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        }
+      }
+    ],
+    "pods": [
+      {
+        "key": "pod:36dfe95e9933a940afefd2d8ff0611591564b2c9df0717aba21f712d39ea863e",
+        "clusterKey": "k8s:c8f91be15d3773d5acb45f176c2e1e4af6d75c910c0c3e603a33d19c30a638af",
+        "namespace": "lab",
+        "name": "train-0",
+        "uid": "uid-new-1",
+        "phase": {
+          "state": "value",
+          "value": "Running",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "kubernetes@1"
+        },
+        "node": {
+          "state": "value",
+          "value": { "key": "node:compute-1", "name": "compute-1" },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "kubernetes@1"
+        },
+        "containers": [
+          {
+            "name": "train",
+            "instanceId": {
+              "state": "value",
+              "value": "container-instance-1",
+              "observedAt": "2026-12-17T01:00:00.000Z",
+              "source": "kubernetes@1"
+            },
+            "key": "ctr:9a6a7172d7379edec9eabeb5f91670ad8ffc16c1c40f03dab7726233d9d1b284",
+            "identity": { "state": "resolved" }
+          }
+        ],
+        "workloadRefs": {
+          "state": "value",
+          "value": [
+            {
+              "key": "wkl:a75b5fb46da27f9f59346dae7269fc27206fb0ac280a7f8be086855ed2f1252f",
+              "apiGroup": "apps",
+              "kind": "StatefulSet",
+              "namespace": "lab",
+              "name": "train",
+              "controllerUid": "controller-uid-1"
+            }
+          ],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "kubernetes@1"
+        }
+      }
+    ],
+    "dockerContainers": [
+      {
+        "key": "dkr:80eeeec98ad80927f2039964276fc8ab4af59dc5d2fb2e4763e07129a0a1f462",
+        "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+        "runtimeId": "docker-runtime-1",
+        "name": "notebook",
+        "imageDigest": {
+          "state": "value",
+          "value": "sha256:fixture",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "docker@1"
+        },
+        "state": {
+          "state": "value",
+          "value": "running",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "docker@1"
+        }
+      }
+    ],
+    "placements": [
+      {
+        "kind": "pod_gpu",
+        "placementId": "placement:pod-gpu-1",
+        "podKey": "pod:36dfe95e9933a940afefd2d8ff0611591564b2c9df0717aba21f712d39ea863e",
+        "containerName": "train",
+        "gpuUuid": "GPU-11111111-1111-1111-1111-111111111111",
+        "association": {
+          "state": "observed",
+          "physicalGpuKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e",
+          "evidence": ["device_plugin", "runtime_inspect"]
+        }
+      },
+      {
+        "kind": "docker_gpu",
+        "placementId": "placement:docker-gpu-1",
+        "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+        "dockerContainerKey": "dkr:80eeeec98ad80927f2039964276fc8ab4af59dc5d2fb2e4763e07129a0a1f462",
+        "gpuUuid": "GPU-22222222-2222-2222-2222-222222222222",
+        "association": {
+          "state": "observed",
+          "physicalGpuKey": "gpu:e3fe1bc6ba2a440215a7ace28a3a1c8f45cfa1ed48a2d7022d04da8a5fec7c36",
+          "evidence": ["runtime_inspect"]
+        }
+      }
+    ],
+    "processes": [
+      {
+        "key": "proc:a647be2b726b61b3395ac3b2eb1bf31e8729af5193498c085e18806dad013b6f",
+        "identity": {
+          "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+          "pid": 101,
+          "startTicks": "111",
+          "pidNamespace": "pid:ns-1"
+        },
+        "command": {
+          "state": "value",
+          "value": ["python", "train.py"],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "user": {
+          "state": "value",
+          "value": { "name": "dev", "uid": 1000 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "gpuBindings": {
+          "state": "value",
+          "value": [
+            {
+              "physicalGpuKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e",
+              "memoryUsedBytes": 2147483648,
+              "evidence": ["nvidia_process_list", "process_cgroup"]
+            }
+          ],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "attribution": {
+          "state": "known",
+          "task": {
+            "key": "tsk:6bbace520a20a431106c046d66daf4757094b81a4eb60ea21e54632f40c64966",
+            "issuer": "local.tasks",
+            "taskId": "task-7"
+          },
+          "evidence": ["launch_record", "recorded_process_identity"]
+        }
+      },
+      {
+        "key": "proc:0bdfc399066c22107a243dc36117c0511069554ff4727260fcf36432d0ed32b6",
+        "identity": {
+          "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+          "pid": 101,
+          "startTicks": "222",
+          "pidNamespace": "pid:ns-1"
+        },
+        "workload": {
+          "key": "wkl:a75b5fb46da27f9f59346dae7269fc27206fb0ac280a7f8be086855ed2f1252f",
+          "apiGroup": "apps",
+          "kind": "StatefulSet",
+          "namespace": "lab",
+          "name": "train",
+          "controllerUid": "controller-uid-1"
+        },
+        "command": {
+          "state": "value",
+          "value": ["worker", "--queue", "batch"],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "user": {
+          "state": "value",
+          "value": { "name": "dev", "uid": 1000 },
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "gpuBindings": {
+          "state": "value",
+          "value": [
+            {
+              "physicalGpuKey": "gpu:e3fe1bc6ba2a440215a7ace28a3a1c8f45cfa1ed48a2d7022d04da8a5fec7c36",
+              "evidence": ["nvidia_process_list"]
+            }
+          ],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "attribution": {
+          "state": "workload_only",
+          "workload": {
+            "key": "wkl:a75b5fb46da27f9f59346dae7269fc27206fb0ac280a7f8be086855ed2f1252f",
+            "apiGroup": "apps",
+            "kind": "StatefulSet",
+            "namespace": "lab",
+            "name": "train",
+            "controllerUid": "controller-uid-1"
+          },
+          "evidence": ["kubernetes_owner_reference"]
+        }
+      },
+      {
+        "key": "proc:f49c3727f4c5a8ce48e64cb79947f69913d539d89f619383783cdbfc86007569",
+        "identity": {
+          "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+          "pid": 102,
+          "startTicks": "333",
+          "pidNamespace": "pid:ns-1"
+        },
+        "command": {
+          "state": "unknown",
+          "reason": "permission_denied",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "user": {
+          "state": "unknown",
+          "reason": "permission_denied",
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "procfs@1"
+        },
+        "gpuBindings": {
+          "state": "value",
+          "value": [
+            {
+              "physicalGpuKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e",
+              "evidence": ["nvidia_process_list"]
+            }
+          ],
+          "observedAt": "2026-12-17T01:00:00.000Z",
+          "source": "nvidia-smi@1"
+        },
+        "attribution": {
+          "state": "unknown",
+          "observedLabels": ["task:task-7"]
+        }
+      }
+    ],
+    "claims": [
+      {
+        "claimId": "claim:active-multi-target",
+        "targets": [
+          {
+            "target": {
+              "kind": "host_gpu",
+              "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+              "gpuUuid": "GPU-11111111-1111-1111-1111-111111111111"
+            },
+            "overlap": {
+              "state": "proven",
+              "canonicalKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e"
+            }
+          },
+          {
+            "target": {
+              "kind": "pod_gpu",
+              "clusterKey": "k8s:c8f91be15d3773d5acb45f176c2e1e4af6d75c910c0c3e603a33d19c30a638af",
+              "podUid": "uid-new-1",
+              "containerName": "train",
+              "gpuUuid": "GPU-11111111-1111-1111-1111-111111111111"
+            },
+            "overlap": {
+              "state": "proven",
+              "canonicalKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e"
+            }
+          }
+        ],
+        "canonicalKeys": [
+          "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e"
+        ],
+        "owner": { "issuer": "orca", "subject": "agent-session-1" },
+        "ownerLabels": {
+          "displayName": "Trainer",
+          "sessionId": "session-1",
+          "taskId": "task-7"
+        },
+        "purpose": {
+          "taskId": "task-7",
+          "displayText": "fine tuning",
+          "interruptible": true
+        },
+        "acquiredAt": "2026-12-17T00:20:00.000Z",
+        "renewedAt": "2026-12-17T00:30:00.000Z",
+        "expiresAt": "2026-12-17T01:15:00.000Z",
+        "state": "active",
+        "generation": 2,
+        "lastRenewedFrom": {
+          "snapshotId": "snapshot:previous",
+          "generatedAt": "2026-12-17T00:30:00.000Z"
+        }
+      },
+      {
+        "claimId": "claim:expired-gpu",
+        "targets": [
+          {
+            "target": {
+              "kind": "host_gpu",
+              "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+              "gpuUuid": "GPU-22222222-2222-2222-2222-222222222222"
+            },
+            "overlap": {
+              "state": "proven",
+              "canonicalKey": "gpu:e3fe1bc6ba2a440215a7ace28a3a1c8f45cfa1ed48a2d7022d04da8a5fec7c36"
+            }
+          }
+        ],
+        "canonicalKeys": [
+          "gpu:e3fe1bc6ba2a440215a7ace28a3a1c8f45cfa1ed48a2d7022d04da8a5fec7c36"
+        ],
+        "owner": { "issuer": "orca", "subject": "agent-session-2" },
+        "ownerLabels": {},
+        "purpose": { "displayText": "old job", "interruptible": false },
+        "acquiredAt": "2026-12-16T23:20:00.000Z",
+        "renewedAt": "2026-12-16T23:40:00.000Z",
+        "expiresAt": "2026-12-17T00:40:00.000Z",
+        "state": "expired",
+        "generation": 1
+      },
+      {
+        "claimId": "claim:released-gpu",
+        "targets": [
+          {
+            "target": {
+              "kind": "host_gpu",
+              "hostKey": "hst:4a5bd230bcf17cceb9670d055e051ca12d536985af669de17933244454289905",
+              "gpuUuid": "GPU-11111111-1111-1111-1111-111111111111"
+            },
+            "overlap": {
+              "state": "proven",
+              "canonicalKey": "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e"
+            }
+          }
+        ],
+        "canonicalKeys": [
+          "gpu:0ae2f0ee08998d66f78e0e186c139736ca3e5099a888a5d3bedf63f4d894911e"
+        ],
+        "owner": { "issuer": "orca", "subject": "agent-session-3" },
+        "ownerLabels": {},
+        "purpose": { "interruptible": false },
+        "acquiredAt": "2026-12-17T00:00:00.000Z",
+        "renewedAt": "2026-12-17T00:00:00.000Z",
+        "expiresAt": "2026-12-17T01:10:00.000Z",
+        "state": "released",
+        "generation": 1
+      },
+      {
+        "claimId": "claim:unknown-overlap",
+        "targets": [
+          {
+            "target": {
+              "kind": "pod_gpu",
+              "clusterKey": "k8s:c8f91be15d3773d5acb45f176c2e1e4af6d75c910c0c3e603a33d19c30a638af",
+              "podUid": "uid-new-1",
+              "containerName": "sidecar",
+              "gpuUuid": "GPU-22222222-2222-2222-2222-222222222222"
+            },
+            "overlap": {
+              "state": "unknown",
+              "reason": "placement_unresolved"
+            }
+          }
+        ],
+        "canonicalKeys": [],
+        "owner": { "issuer": "orca", "subject": "agent-session-4" },
+        "ownerLabels": {},
+        "purpose": { "displayText": "unresolved placement", "interruptible": true },
+        "acquiredAt": "2026-12-17T00:10:00.000Z",
+        "renewedAt": "2026-12-17T00:10:00.000Z",
+        "expiresAt": "2026-12-17T01:20:00.000Z",
+        "state": "active",
+        "generation": 1
+      }
+    ],
+    "capabilities": [
+      {
+        "capability": "gpu_telemetry",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "capability": "gpu_processes",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "capability": "docker_inventory",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "capability": "pod_inventory",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "capability": "pod_owner_refs",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "capability": "claim",
+        "state": "available",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      }
+    ],
+    "permissions": [
+      {
+        "operation": "resources.list",
+        "state": "allowed",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "operation": "claims.acquire",
+        "state": "denied",
+        "reason": "read_only",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      },
+      {
+        "operation": "actions.execute",
+        "state": "denied",
+        "reason": "policy_denied",
+        "observedAt": "2026-12-17T01:00:00.000Z"
+      }
+    ]
+  },
+  "coverage": {
+    "state": "complete",
+    "requestedScopes": ["fleet"],
+    "completedScopes": ["fleet"],
+    "omissions": []
+  },
+  "freshness": {
+    "newestObservationAt": "2026-12-17T01:00:00.000Z",
+    "oldestObservationAt": "2026-12-17T01:00:00.000Z",
+    "state": "current",
+    "evaluatedAt": "2026-12-17T01:05:00.000Z"
+  },
+  "attempts": [
+    {
+      "attemptId": "attempt:fleet-1",
+      "scope": "fleet",
+      "source": "fleet-read@1",
+      "startedAt": "2026-12-17T00:59:00.000Z",
+      "completedAt": "2026-12-17T01:05:00.000Z",
+      "outcome": "complete"
+    }
+  ]
+}

@@ -1,4 +1,7 @@
+import { registerSetup } from './setup.mjs'
 import { clusterQuery, parsePods, podCommand, contexts } from './kube.mjs'
+import { bind, preferred } from './binding.mjs'
+import { isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
 import {
@@ -11,7 +14,8 @@ import {
   readRegistry,
 } from './registry.mjs'
 import { overview, route, command, line, capture, disconnect } from './transport.mjs'
-import { dashboard } from './dashboard.mjs'
+import { collectHostGpuSnapshot, containerGpu } from './host-gpu.mjs'
+import { resourceLedger } from './dashboard.mjs'
 import { scopedJobs, logs } from './jobs.mjs'
 
 async function localTerminal(orca, name) {
@@ -33,7 +37,56 @@ async function localTerminal(orca, name) {
   })
   return { message: '已创建终端。完成登录后，点刷新查看连接。' }
 }
+async function localProject(orca) {
+  const ctx = await orca.host.call('workspace.readContext')
+  if (!ctx?.workspaceId) return null
+  const { workspaces } = await orca.host.call('workspace.list')
+  const ws = workspaces.find((item) => item.id === ctx.workspaceId)
+  if (!ws || (ws.hostId !== 'local' && ws.hostId !== null)) return null
+  return typeof ws.path === 'string' && isAbsolute(ws.path) && existsSync(ws.path) ? ws : null
+}
+
+function projectSummary(ws) {
+  return { workspaceId: ws.id, preferred: preferred(readRegistry(), ws.path), name: ws.name }
+}
+
 export default function activate(orca) {
+  registerSetup(orca)
+  orca.panels.handle('fleet.project', async () => {
+    const ws = await localProject(orca)
+    return ws ? projectSummary(ws) : {}
+  })
+  orca.panels.handle('fleet.bind', async ({ workspaceId, name, key }) => {
+    const ws = await localProject(orca)
+    if (!ws || ws.id !== workspaceId) throw Error('请刷新并确认当前本地工作区')
+    if (name !== null && (!key || identity(name, readRegistry()) !== key))
+      throw Error('目标已更改，请刷新后重试')
+    bind(name, ws.path)
+    return projectSummary(ws)
+  })
+  orca.panels.handle('fleet.docker', async ({ name }, { signal }) => {
+    const { item } = lookup(name, readRegistry())
+    if (item.kind !== 'host') throw Error('请选择 SSH 主机')
+    const output = await capture(
+      await route(item),
+      command({ ...item, cwd: '' }, ['docker', 'ps', '-a', '--format', '{{json .}}']),
+      signal,
+    )
+    const containers = []
+    for (const line of output.split('\n')) {
+      if (!line.trim()) continue
+      const record = JSON.parse(line)
+      const { Names: name, Image: image, State: state } = record
+      if (validContainer(name) && typeof image === 'string' && typeof state === 'string')
+        containers.push({
+          name,
+          image,
+          state,
+          ...(typeof record.ID === 'string' ? { id: record.ID } : {}),
+        })
+    }
+    return { containers }
+  })
   orca.panels.handle('fleet.list', async () => {
     const rows = readRegistry()
     return {
@@ -46,11 +99,50 @@ export default function activate(orca) {
     setAccess(name, access, key)
     return { message: '已更新 Agent 访问权限' }
   })
-  orca.panels.handle('fleet.dashboard', ({ view }, { signal }) => dashboard(view, { signal }))
-  orca.panels.handle('fleet.tick', async (_, { signal }) => {
-    const { setTimeout: delay } = await import('node:timers/promises')
-    await delay(15000, undefined, { signal })
-    return null
+  orca.panels.handle('fleet.gpus', async ({ name, key }, { signal }) => {
+    const rows = readRegistry()
+    const { item, host } = lookup(name, rows)
+    if (!key || key !== identity(name, rows)) throw Error('连接已更改，请刷新')
+    if (item.kind === 'cluster') throw Error('请先选择 Pod 容器')
+    if (item.parent) return containerGpu(item, host, signal)
+    const models = {}
+    const { snapshot, claims } = await resourceLedger({
+      rows,
+      signal,
+      collect: (targets, options) =>
+        collectHostGpuSnapshot(targets, {
+          ...options,
+          references: [name],
+          models,
+          processDetails: false,
+        }),
+    })
+    const target = snapshot.data.hosts.find((h) => h.connectionRefs.includes(name))
+    if (!target) throw Error('无法读取主机信息，请检查 SSH 连接')
+    function claimInfo(key) {
+      const match = key && claims?.claims.find(c => c.state === 'active' && c.canonicalKeys.includes(key))
+      return match
+        ? {
+            claimed: true,
+            owner: match.ownerLabels?.displayName || match.owner.subject,
+            purpose: match.purpose.displayText,
+            expiresAt: match.expiresAt,
+          }
+        : { claimed: false }
+    }
+    const devices = snapshot.data.physicalGpus
+      .filter((g) => g.hostKey === target.key)
+      .map((g) => ({
+        index: g.gpuIndex.value ?? null,
+        model: models[g.key] ?? null,
+        memory: g.memory.value ?? null,
+        percent: g.utilization.value?.percent ?? null,
+        processes: g.processSummary.value?.observedCount ?? null,
+        ...claimInfo(g.key),
+      }))
+    if (!devices.length && !snapshot.coverage.completedScopes.includes('gpu-telemetry:' + target.key))
+      throw Error('请检查 nvidia-smi 是否可用')
+    return { devices, claimsUnknown: !claims, stale: snapshot.freshness.state === 'stale' }
   })
   orca.panels.handle('fleet.save', async ({ old, item }) => {
     if (!item) throw Error('缺少目标')
@@ -90,19 +182,13 @@ export default function activate(orca) {
     }
     const target = op === 'check' ? item : { ...item, cwd: '' }
     const argv =
-      op === 'gpu'
-        ? [
-            'nvidia-smi',
-            '--query-gpu=index,name,utilization.gpu,memory.used,memory.total',
-            '--format=csv',
-          ]
-        : op === 'check'
-          ? ['sh', '-c', 'hostname && id -un && pwd']
-          : op === 'jobs'
-            ? scopedJobs(key)
-            : op === 'logs'
-              ? logs(id, key)
-              : null
+      op === 'check'
+        ? ['sh', '-c', 'hostname && id -un && pwd']
+        : op === 'jobs'
+          ? scopedJobs(key)
+          : op === 'logs'
+            ? logs(id, key)
+            : null
     if (!argv) throw Error('不支持此操作')
     const output = await capture(r, command(target, argv), signal)
     return { output: output.slice(-16384) }

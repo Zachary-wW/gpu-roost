@@ -19,26 +19,31 @@ import {
   openShell,
   disconnect,
 } from '../src/transport.mjs'
-import { dashboard, selectGpu, selectionFlags, schedule } from '../src/dashboard.mjs'
+import { dashboard } from '../src/dashboard.mjs'
 import { launch, scopedJobs, logs } from '../src/jobs.mjs'
 
 import { clusterQuery, contexts, parsePods, podCommand } from '../src/kube.mjs'
 
 import { dispatch, mcpDispatcher } from '../src/agent.mjs'
 import { bind, preferred } from '../src/binding.mjs'
+import { collectHostGpuSnapshot, containerGpu } from '../src/host-gpu.mjs'
+import { createClaimService, parseClaimFlags } from '../src/claim-service.mjs'
 
 const help = `oremote access 名称 off|read|execute   仅控制 agent 和 MCP 工具入口
 oremote bind 名称 | unbind | which     为当前目录和子目录指定默认目标，命令中用 . 引用
 oremote agent discover                仅列出获授权目标和项目首选项
 oremote agent gpu|jobs [名称]          仅查询获授权目标
 oremote agent exec|run 名称 -- 程序 [参数...]
-oremote agent pick [--count N] [--min-free MiB] [--max-util 百分比]
 oremote agent logs 名称 任务ID
+oremote agent claims_list|claims_get|claims_acquire|claims_renew|claims_release [--json 对象]
 oremote mcp [--read-only] [--only 名称1,名称2] 启动本地 stdio MCP
 oremote dashboard [名称] [--watch]    全部目标的 GPU 状态，持续查看每 15 秒更新
-oremote pick [名称] [--count N] [--min-free MiB] [--max-util 百分比]
-oremote reserve [名称] [同上] [--minutes 分钟] | release 预留凭据
-oremote schedule 目标1,目标2 [选卡条件] [--apply] -- 程序 参数
+oremote claim 主机 --gpus 0,1 --duration 2h --purpose 用途 [--interruptible true|false] 默认不可中断
+oremote release CLAIM_ID             仅释放本地快捷申请
+oremote claims list [--owner issuer:subject] [--target-key 键] [--state 状态]
+oremote claims get CLAIM_ID
+oremote claims acquire --target JSON [重复] --duration-ms 毫秒 --interruptible true|false --purpose 文本 --idempotency 键
+oremote claims renew|release --claim ID --capability 凭据 --generation 代数 --duration-ms 毫秒 --interruptible true|false --purpose 文本 --idempotency 键
 oremote tasks [名称]                  汇总各目标的后台任务
 oremote sync 名称 [文件...] [--apply] [--overwrite]
 oremote list [--json]                 列出目标和 SSH 主连接状态
@@ -52,7 +57,7 @@ oremote pods 集群 [--json]              列出 Pod 和各容器
 oremote workloads|templates 集群        查看工作负载或配置目录下的 YAML 文件
 oremote pod 别名 集群 Pod名 容器 [目录]   将选定的 Pod 和 UID 保存到清单
 oremote pod-logs 别名                   读取所选容器最近日志
-oremote gpu 名称                        查看 NVIDIA 显卡状态
+oremote gpu 名称                        读取主机快照或容器可见 GPU
 oremote remove 名称                   仅从清单移除
 oremote connect|shell|check 名称       登录、打开终端或验证
 oremote containers 宿主机              查看运行中的容器
@@ -79,19 +84,36 @@ async function main([op, name, ...args]) {
     if (!target) throw Error('当前目录没有有效的项目绑定')
     return console.log(target)
   }
-  if (op === 'schedule') return print(await schedule(name, args))
-  if (['pick', 'reserve', 'release'].includes(op))
-    return print(
-      await selectGpu(
-        op,
-        [name, ...args].filter((x) => x !== undefined),
-      ),
-    )
+  if (op === 'claim' || op === 'release') {
+    const { quickClaim } = await import('../src/claim-cli.mjs')
+    const result = await quickClaim(op, name === '.' ? preferred() : name, args, { rows: readRegistry() })
+    if (!['acquired', 'released'].includes(result.status)) process.exitCode = 1
+    return print(result)
+  }
+  if (op === 'claims') {
+    const operation = name
+    if (!['list', 'get', 'acquire', 'renew', 'release'].includes(operation)) throw Error('用法：oremote claims list|get|acquire|renew|release [选项]')
+    const positional = operation === 'get' && args.length === 1 ? args[0] : undefined
+    const input = parseClaimFlags(positional ? [] : args)
+    if (positional) input.claimId = positional
+    if (operation === 'list' && input.owner) {
+      const at = input.owner.indexOf(':')
+      input.owner = { issuer: input.owner.slice(0, at), subject: input.owner.slice(at + 1) }
+      if (at < 1 || !input.owner.subject) throw Error('--owner 使用 issuer:subject')
+    }
+    const rows = readRegistry()
+    return print(await createClaimService({ rows }).dispatch(operation, input))
+  }
+  if (['pick', 'reserve', 'schedule'].includes(op))
+    throw Error('该启发式 GPU 选卡命令已移除，请读取资源后使用 oremote claims acquire')
   if (op === 'agent') {
-    if (name === 'pick') return print(await dispatch('pick', selectionFlags(args)))
     if (name === 'discover' && args.length) throw Error('discover 无需参数')
     const [target, sep, ...argv] = args
     if (['exec', 'run'].includes(name) && sep !== '--') throw Error('使用 -- 分隔命令')
+    if (name?.startsWith('claims_')) {
+      if (args.length !== 2 || target !== '--json') throw Error('使用 --json 传入申请参数')
+      return print(await dispatch(name, JSON.parse(sep)))
+    }
     return print(await dispatch(name, { name: target === '.' ? preferred() : target, id: sep, argv }))
   }
   if (op === 'mcp') {
@@ -170,6 +192,10 @@ async function main([op, name, ...args]) {
   const rows = readRegistry()
   const { item, host } = lookup(name, rows)
   const key = identity(name, rows)
+  if (op === 'gpu') {
+    if (item.parent) return print(await containerGpu(item, host))
+    return print(await collectHostGpuSnapshot(rows, { references: [name], processDetails: false }))
+  }
   if (op === 'sync') {
     const { syncProject } = await import('../src/sync.mjs')
     return syncProject(item, host, args)
@@ -203,13 +229,6 @@ async function main([op, name, ...args]) {
       if (item.parent) throw Error('请对宿主机使用此命令')
       return disconnect(await route(host))
     case 'shell':
-      break
-    case 'gpu':
-      argv = [
-        'nvidia-smi',
-        '--query-gpu=index,name,utilization.gpu,memory.used,memory.total',
-        '--format=csv',
-      ]
       break
     case 'check':
       argv = ['sh', '-c', 'hostname && id -un && pwd']

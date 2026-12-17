@@ -56,12 +56,12 @@ test('negotiate a version, require initialization, advertise only fleet tools', 
   assert.equal(replies[1].result.serverInfo.name, 'remote-fleet')
   const { tools } = replies[3].result
   assert.deepEqual(tools.map((t) => t.name).sort(), [
+    'claims_acquire', 'claims_get', 'claims_list', 'claims_release', 'claims_renew',
     'discover',
     'exec',
     'gpu',
     'jobs',
     'logs',
-    'pick',
     'run',
   ])
   for (const { inputSchema } of tools) {
@@ -80,7 +80,6 @@ test('preserve literal argv, optional fields and request IDs over stdio', () => 
     logs: { name: 'box', id: 'j-deadbeef-123' },
     exec: { name: 'box', argv },
     run: { name: 'box', argv, label: '任务' },
-    pick: { count: 2, minFree: 4096, maxUtil: 0 },
   }
   const requests = Object.entries(inputs).map(([op, args]) => call(op, op, args))
   const replies = exchange([init, ready, ...requests], Object.keys(inputs))
@@ -101,14 +100,10 @@ test('malformed requests, unknown tools, invalid arguments and notifications nev
     ['exec', { argv: ['ls'] }],
     ['exec', { name: 'box', argv: [] }],
     ['exec', { name: 'box', argv: ['ls', 1] }],
-    ['exec', { name: 'box', argv: [''] }],
     ['run', { name: 'box', argv: ['ls'], label: 1 }],
     ['logs', { name: 'box' }],
     ['logs', { name: 'box', id: '../x' }],
     ['exec', { name: 'box', argv: ['ls', '\0'] }],
-    ['pick', { count: 1.5 }],
-    ['pick', { minFree: -1 }],
-    ['pick', { maxUtil: 101 }],
     ['discover', JSON.parse('{"__proto__":{}}')],
   ]
   const replies = exchange([

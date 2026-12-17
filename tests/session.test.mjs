@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, realpathSync, cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 const repo = fileURLToPath(new URL('../', import.meta.url))
-test('two CLI processes and MCP share a task, scoped grants and a GPU reservation', async (t) => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'roost-session-')))
+function isolatedCli(t) {
+  const root = realpathSync(mkdtempSync('/tmp/roost-session-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const env = {
     ...process.env,
@@ -22,6 +21,66 @@ test('two CLI processes and MCP share a task, scoped grants and a GPU reservatio
     transport,
     readFileSync(transport, 'utf8').replace('/usr/bin/ssh', join(root, 'test-ssh')),
   )
+  const run = (...args) =>
+    execFileSync(process.execPath, ['bin/gpu-roost.mjs', ...args], {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      timeout: 8000,
+    }).trim()
+  return { root, run, env }
+}
+
+test('CLI sessions reuse shared and dedicated SSH masters until disconnected', (t) => {
+  const { root, run } = isolatedCli(t)
+  writeFileSync(
+    join(root, 'test-ssh'),
+    `#!/bin/sh
+if [ "$1" = -G ]; then
+  for arg do [ "$arg" != shared-host ] || echo "controlpath $HOME/ready"; done
+  exit 0
+fi
+args="$*"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -S) shift; socket="$1" ;;
+    -O) [ "$2" = check ] && [ -f "$socket" ]; exit $? ;;
+    -fN) echo "$args" >> "$HOME/logins"; touch "$socket"; exit $? ;;
+  esac
+  shift
+done
+exit 1`,
+    { mode: 0o700 },
+  )
+  writeFileSync(join(root, 'ready'), '')
+  run('add', 'shared', 'shared-host')
+  run('add', 'dedicated', 'private-host')
+  run('connect', 'shared')
+  assert.throws(() => run('disconnect', 'shared'), /系统共享/)
+  run('connect', 'dedicated')
+  run('connect', 'dedicated')
+  const logins = () => readFileSync(join(root, 'logins'), 'utf8').trim().split('\n')
+  assert.equal(logins().length, 1)
+  const [login] = logins()
+  assert.match(login, /ControlMaster=auto/)
+  assert.match(login, /ControlPersist=8h/)
+  assert.match(login, /-fN -- private-host$/)
+  const rows = () => JSON.parse(run('list', '--json'))
+  assert.deepEqual(
+    Object.fromEntries(rows().map((r) => [r.name, [r.active, r.shared]])),
+    { shared: [true, true], dedicated: [true, false] },
+  )
+  const socket = login.match(/-S (\S+\/mux-[a-f0-9]+)/)[1]
+  assert.ok(socket.startsWith(root + '/'))
+  rmSync(socket)
+  assert.equal(rows().find((r) => r.name === 'dedicated').active, false)
+  run('connect', 'dedicated')
+  assert.deepEqual(logins(), [login, login])
+})
+
+test('two CLI processes and MCP share a task, scoped grants and a GPU reservation', async (t) => {
+  const { root, env, run } = isolatedCli(t)
   writeFileSync(
     join(root, 'test-ssh'),
     `#!/bin/sh
@@ -47,14 +106,6 @@ case "$*" in
 esac`,
     { mode: 0o700 },
   )
-  const run = (...args) =>
-    execFileSync(process.execPath, ['bin/gpu-roost.mjs', ...args], {
-      cwd: root,
-      env,
-      encoding: 'utf8',
-      stdio: 'pipe',
-      timeout: 8000,
-    }).trim()
   const json = (...args) => JSON.parse(run(...args))
   const mcp = (name, args = {}, flags = []) => {
     const requests = [

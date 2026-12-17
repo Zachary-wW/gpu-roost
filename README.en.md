@@ -4,7 +4,7 @@
 
 <h1 align="center">GPU Roost</h1>
 
-<p align="center"><strong>Check remote GPUs in Orca and give coding agents a place to run experiments.</strong></p>
+<p align="center"><strong>Sign in once. Run GPU experiments across coding agents over the same SSH connection.</strong></p>
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#connect-an-environment">Connect</a> ·
@@ -24,7 +24,9 @@
 
 Your code lives on a GPU server. Your agent runs locally. Pick a host or container in the sidebar, check its GPU memory, then let the agent verify the remote checkout and run tests. Come back in another session and use the job ID to read the logs.
 
-The Orca sidebar, the `gpu-roost` CLI, and the MCP server share one local inventory. GPU Roost uses your existing OpenSSH configuration and requires no remote daemon.
+**SSH connection reuse**. If your terminal already has a reusable OpenSSH master, the host shows **Shared SSH**. Otherwise, sign in once and GPU Roost starts a master for you, even without ControlMaster configured. The Orca sidebar, `gpu-roost` CLI and authorized MCP clients under your local account can use the connection while it lasts. No remote daemon is required.
+
+New masters can stay open for up to eight idle hours. Existing masters keep their own settings. GPU Roost leaves shared connections open and never stores your password or MFA codes.
 
 ## Install
 
@@ -42,7 +44,7 @@ Open **GPU Roost** in the sidebar. Choose **Try demo** on the welcome screen to 
 ## Connect an environment
 
 1. Choose **SSH host**. Import an alias from `~/.ssh/config` or enter an address. Give the host a short name such as `gpu-east`. Set a remote working directory if the project is already there.
-2. Sign in through the terminal and refresh the sidebar. Expand **GPU** under the host name. The bar shows memory usage. **Load** shows compute utilization. Hover over a row for used and total memory.
+2. If disconnected, sign in through the terminal and refresh the sidebar. Expand **GPU** under the host name. The bar shows memory usage. **Load** shows compute utilization. Hover over a row for used and total memory.
 3. Click the target name to open a terminal, check jobs, or set the workspace default. **Setting a default grants no agent access.**
 
 | Target | Requirements | What you see |

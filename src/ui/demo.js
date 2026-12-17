@@ -1,8 +1,8 @@
 export function demoRows() {
   return [
     { name: 'gpu-west', target: 'dev@west.example.org', kind: 'host', active: true },
-    { name: 'gpu-east', target: 'dev@east.example.org', kind: 'host', active: true },
-    { name: 'staging', target: 'dev@stage.example.org', kind: 'host', active: false },
+    { name: 'gpu-east', shared: true, target: 'dev@east.example.org', kind: 'host', active: true },
+    { name: 'staging', shared: true, target: 'dev@stage.example.org', kind: 'host', active: false },
     { name: 'kernel-lab', parent: 'gpu-west', container: 'kernel', kind: 'docker', active: true },
     { name: 'training', parent: 'gpu-east', namespace: 'research', kind: 'cluster', active: true },
     {

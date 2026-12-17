@@ -12,7 +12,7 @@
     { "path": "assets/workflow-en-light.png", "theme": "light", "alt": "Connect a host, check GPU memory and set agent access in Orca." }
   ],
   "version": "1.0.0",
-  "description": "Monitor remote GPUs and run experiments with coding agents over SSH, Docker and Kubernetes. 远程 GPU 监控与实验管理。",
+  "description": "Sign in once and reuse SSH connections across agents. Monitor GPUs and run experiments on SSH hosts, Docker and Kubernetes. 一次登录，多个 Agent 复用 SSH 连接跑 GPU 实验。",
   "engines": { "orca": ">=1.4.309" },
   "execution": "trusted-worker",
   "pluginApi": 1,

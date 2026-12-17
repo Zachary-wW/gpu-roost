@@ -433,12 +433,14 @@ function drawRows() {
             : [find(r.parent)?.namespace, r.pod !== r.name && r.pod, r.container]
                 .filter(Boolean)
                 .join(' · ')
-      const subtitle = el('span', 'address', desc)
+      const shared = r.kind === 'host' && r.active && r.shared && el('span', 'state', '共享 SSH')
+      if (shared) shared.title = '使用系统 SSH 配置中的连接。GPU Roost 不会关闭它。'
+      const subtitle = el('span', 'address', shared && desc === r.name ? '' : desc)
       subtitle.translate = false
       const row = group(
         'entry',
         group('line', title, tools),
-        group('meta', r.parent && el('span', 'state ' + tone, status), subtitle),
+        group('meta', shared, r.parent && el('span', 'state ' + tone, status), subtitle),
       )
       if (r.active && !unavailable(r)) {
         const key = demo ? r.name : r.key
@@ -618,7 +620,7 @@ function guide(back) {
   top('使用指南', back)
   const body = group('stack')
   for (const [name, text] of [
-    ['连接服务器', '从 SSH 配置导入主机，或填写 user@host。打开终端完成认证，回到列表刷新。'],
+    ['连接服务器', '导入 SSH 主机或填写 user@host。已有共享连接时会自动复用。若显示未连接，点「登录」完成认证后刷新。'],
     [
       'Docker 和 K8s',
       '先登录宿主机。Docker 可直接发现运行中的容器。K8s 使用开发机上的 kubeconfig，选择上下文和命名空间后再添加 Pod。',

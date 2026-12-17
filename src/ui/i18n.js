@@ -87,9 +87,11 @@ const en = {
   '已添加。打开终端登录后，返回列表刷新。': 'Added. Log in from the terminal and refresh the list.',
   添加集群: 'Add cluster',
   添加第一个集群: 'Add your first cluster',
+  '共享 SSH': 'Shared SSH',
+  '使用系统 SSH 配置中的连接。GPU Roost 不会关闭它。': 'This connection uses your SSH config. GPU Roost will leave it open.',
   连接服务器: 'Connect a server',
-  '从 SSH 配置导入主机，或填写 user@host。打开终端完成认证，回到列表刷新。':
-    'Import a host from SSH config or enter user@host. Authenticate in the terminal and refresh the list.',
+  '导入 SSH 主机或填写 user@host。已有共享连接时会自动复用。若显示未连接，点「登录」完成认证后刷新。':
+    'Import an SSH host or enter user@host. GPU Roost reuses active shared connections. If disconnected, sign in and refresh.',
   'Docker 和 K8s': 'Docker and Kubernetes',
   '先登录宿主机。Docker 可直接发现运行中的容器。K8s 使用开发机上的 kubeconfig，选择上下文和命名空间后再添加 Pod。':
     'Log in to the host first. Discover running Docker containers or use its kubeconfig to select a context and namespace, then add a Pod.',
